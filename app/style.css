@@ -1755,3 +1755,96 @@ a:focus-visible {
     }
   }
 }
+.releaseDot {
+  width: 8px;
+  height: 8px;
+  background: #9380ff;
+  border-radius: 50%;
+  margin-left: auto;
+}
+.releaseToast {
+  position: fixed;
+  z-index: 4;
+  right: 16px;
+  bottom: 24px;
+  width: min(360px, calc(100% - 32px));
+  border: 1px solid var(--halo);
+  border-radius: 18px;
+  box-shadow: 0 12px 42px #08092626;
+  background: linear-gradient(115deg, #9675ff20, transparent), var(--panel);
+  display: flex;
+  align-items: center;
+  padding: 6px;
+  animation: settle 0.32s var(--glide);
+}
+.releaseToast button {
+  min-height: 44px;
+  min-width: 42px;
+  border-radius: 12px;
+  justify-content: center;
+}
+.releaseToast button:hover {
+  background: #9480ff18;
+}
+.releaseToast button:first-child {
+  flex: 1;
+  text-align: left;
+  gap: 12px;
+  padding: 10px;
+  font-weight: 600;
+}
+.releaseToast span {
+  flex: 1;
+}
+.releaseToast small {
+  display: block;
+  margin-bottom: 3px;
+}
+.releaseToast svg:first-child {
+  color: #9480ef;
+}
+.releaseList {
+  display: grid;
+  gap: 16px;
+  max-width: 780px;
+}
+.releaseList article {
+  animation: arrive 0.3s var(--glide);
+}
+.releaseList article:first-child {
+  border-color: var(--halo);
+  background: linear-gradient(120deg, #9580ff16, transparent), var(--panel);
+}
+.releaseList .row {
+  font-size: 12px;
+  gap: 12px;
+  color: var(--muted);
+}
+.releaseList strong {
+  background: #9980ff25;
+  color: var(--ink);
+  padding: 4px 10px;
+  border-radius: 24px;
+}
+.releaseList small {
+  margin-left: auto;
+}
+.releaseList h2 {
+  margin: 14px 0 6px;
+}
+.releaseList p {
+  line-height: 1.6;
+  margin: 0;
+}
+.shell:has(.thread) .releaseToast {
+  top: 78px;
+  bottom: auto;
+}
+@media (max-width: 799px) {
+  .releaseToast {
+    bottom: calc(var(--dock) + 12px);
+  }
+  .shell:has(.composer:focus-within) .releaseToast {
+    visibility: hidden;
+  }
+}

@@ -54,3 +54,7 @@ Open Settings to edit your profile and crop a member-visible avatar. Only the de
 Ban suspends workspace access until lifted. An existing LiveKit connection may persist until disconnected. Remove requires a fresh invitation to rejoin and retains the authentication account, posts and stored files.
 
 Run privacy-test.sql in staging after assigning the gallery owner. Run gallery-test.mjs against an isolated test build on port 3195 configured with NEXT_PUBLIC_SUPABASE_URL=https://fixture.invalid and NEXT_PUBLIC_SUPABASE_KEY=example.
+
+## Publishing updates
+
+Prepend a release to public/updates.json with a higher integer id, ISO date, kind, title and body before deploying. This feed is public. Visible workspaces check every five minutes and when the tab becomes visible. Read and dismissal state are stored per member in this browser.

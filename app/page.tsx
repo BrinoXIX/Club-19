@@ -1,7 +1,8 @@
 "use client";
 import { Avatar } from "./photos";
 import dynamic from "next/dynamic";
-import { Images } from "lucide-react";
+import { Updates, UpdateToast, useUpdates } from "./Updates";
+import { Images, Sparkles } from "lucide-react";
 import { useChatViewport } from "./useChatViewport";
 import { changed } from "./changes";
 import NewsroomView from "./NewsroomView";
@@ -67,6 +68,7 @@ const nav = {
   Communities: Boxes,
   Friends: Users,
   Gallery: Images,
+  "Updates Center": Sparkles,
   Admin: Shield,
   Settings,
 };
@@ -139,6 +141,10 @@ export default function App() {
   const peopleById = useMemo(
     () => new Map(s.people.map((p) => [p.id, p])),
     [s.people],
+  );
+  const updates = useUpdates(
+    peopleById.get(uid)?.active ? uid : "",
+    page === "Updates Center",
   );
   const me = peopleById.get(uid),
     name = (id: string) => peopleById.get(id)?.name || "Former member";
@@ -448,6 +454,7 @@ export default function App() {
     return (
       <main className={dark ? "gate dark" : "gate"}>
         {notice}
+
         <form
           className="card stack"
           onSubmit={(e) => {
@@ -993,6 +1000,18 @@ export default function App() {
   return (
     <div className={(dark ? "dark " : "") + (fold ? "fold " : "") + "shell"}>
       {notice}
+
+      {updates.popup &&
+        !modal &&
+        (!mobile || fold) &&
+        page !== "Updates Center" && (
+          <UpdateToast
+            key={updates.items[0].id}
+            title={updates.items[0].title}
+            visit={() => navigate("Updates Center")}
+            dismiss={updates.dismiss}
+          />
+        )}
       {!fold && <div className="shade" onClick={() => toggle(true)} />}
       <aside inert={fold || !!modal}>
         {logo}
@@ -1013,6 +1032,9 @@ export default function App() {
               >
                 <Icon />
                 {p}
+                {p === "Updates Center" && updates.unread && (
+                  <span className="releaseDot" aria-label="Unread updates" />
+                )}
                 {p === "Friends" && !!requests.length && (
                   <small>{requests.length}</small>
                 )}
@@ -1055,7 +1077,7 @@ export default function App() {
             onClick={() => open("Notifications")}
           >
             <Bell />
-            {!!(alerts.length + requests.length) && <i />}
+            {(updates.unread || !!(alerts.length + requests.length)) && <i />}
           </button>
           <button
             aria-label="Edit profile"
@@ -1116,6 +1138,7 @@ export default function App() {
           ) : (
             <h1>{page === "Admin" ? "Admin dashboard" : page}</h1>
           )}
+          {page === "Updates Center" && <Updates items={updates.items} />}
           {page === "Tasks" && taskCard}
           {page === "Calendar" && (
             <div className="columns">
@@ -1371,6 +1394,14 @@ export default function App() {
               </>
             ) : modal === "Notifications" ? (
               <>
+                <button
+                  type="button"
+                  onClick={() => navigate("Updates Center")}
+                >
+                  <Sparkles />
+                  Updates Center{" "}
+                  {updates.unread && <span className="releaseDot" />}
+                </button>
                 {alerts.map((p) => (
                   <button
                     key={p.id}
