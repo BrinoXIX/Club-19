@@ -1,6 +1,10 @@
-node_modules/
-.next/
+node_modules
+.next
 .env*
 !.env.example
-.vercel/
-coverage/
+.vercel
+*.log
+*.tsbuildinfo
+next-env.d.ts
+desktop.png
+mobile.png

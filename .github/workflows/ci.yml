@@ -1,0 +1,18 @@
+name: Verify CLUB 19
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright-core install --with-deps chromium
+      - run: |
+          npm start &
+          curl --retry 15 --retry-connrefused --retry-delay 1 -fsS http://localhost:3000 >/dev/null
+          CHROMIUM=$(node -p "require('playwright-core').chromium.executablePath()") npm test

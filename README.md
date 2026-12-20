@@ -1,24 +1,43 @@
 # CLUB 19
 
-Private, invite-only workspace and communication platform.
+Next.js App Router, React, strict TypeScript, Tailwind CSS and a customized shadcn/ui button. Use Node 24 and npm. Run commands from the folder containing package.json.
 
-## Stage 1
+## 1. Explore locally
 
-Next.js App Router, TypeScript, Tailwind CSS, shadcn/ui, Supabase Auth and PostgreSQL. Public signups must be disabled before deployment. Owner-issued invitations must be validated server-side, with expiry and atomic redemption. All private tables require RLS; service credentials must remain server-only.
+Run `npm ci` then `npm run dev`. Open http://localhost:3000. Without Supabase variables this is a browser-only workspace with starter content, local persistence and public news feeds. It has no access to member data. Do not enter sensitive information. Use a secure origin for microphone and clipboard features.
 
-## Development status
+## 2. Enable membership
 
-Foundation planning started. Application code, database provisioning, authentication and deployment are not yet complete or tested.
+The Club 19 Supabase project in .env.example already has both migrations. On a fresh Supabase project run schema.sql once with the SQL editor and change the two public settings. Keep the private bucket and RLS enabled. Never put an elevated Supabase key in the client.
 
-## Roadmap
+Copy .env.example to .env.local before building. Set Supabase Auth Site URL and allowed redirects to the app origins. Enable email/password signup and email confirmation. Set a strong password policy and configure production SMTP and rate limits.
 
-1. Foundation and authentication
-2. Dashboard and workspace
-3. Tasks and calendar
-4. Direct and group messaging
-5. Communities
-6. LiveKit voice
-7. NewsData.io newsroom
-8. Notifications and administration
-9. Security and responsive testing
-10. Vercel deployment
+To bootstrap the first admin, use Supabase Authentication to create the owner's account with a confirmed email under your control. Run this in the SQL editor after replacing the address and display name. Confirm exactly one row returns.
+
+```sql
+insert into public.club_people(id,name,admin)
+select id,'Brino',true from auth.users
+where lower(email)=lower('replace@example.invalid') and email_confirmed_at is not null
+returning id,name;
+```
+
+Sign in, open Admin, invite an email, then copy the seven-day link and send it privately. The recipient registers, confirms email, reopens the invite, signs in and chooses a name. Raw Supabase Auth accounts have no workspace rights until redemption. The client checks the invitation before registration. To prevent even unused Auth identities, configure a Supabase Before User Created hook. Membership is enforced in Postgres regardless of client behavior.
+
+## 3. Connect services
+
+- NEWSDATA_KEY enables NewsData.io in member mode. News refreshes every 15 minutes. Check plan quotas and publisher rights. Without a key the app uses BBC and GameSpot RSS. Home uses thematic category covers. Newsroom shows publisher images when available.
+- Set LIVEKIT_URL to a wss endpoint and LIVEKIT_API_KEY and LIVEKIT_API_SECRET to its credentials. Keep all three and NEWSDATA_KEY server-side. Join voice from the same conversation or server channel on two devices. A chat post signals the call. Members join explicitly. Suspending an account prevents new tokens. Disconnect existing rooms through LiveKit for immediate removal.
+- All communities are club-wide. Admins create channels grouped by community name. Private conversations have fixed recipients. Only friends can initiate new chats with members who enable that setting. Uploads have a 15 MiB cap. Signed downloads expire after 60 seconds. Deleting channels does not purge stored files.
+- This implementation targets small groups. The client refreshes RLS-filtered snapshots on Realtime changes and every 45 seconds. It shows the latest 1,000 visible messages in aggregate. Other tables use the project's default row cap. Notifications are in-app with per-browser read state. Folders group notes by name.
+
+## 4. Verify and deploy
+
+Run `npm run build` and `npm start`. With no .env.local, run `npm test` in a second terminal. Set CHROMIUM to the installed browser executable if it differs from /usr/bin/chromium. The included GitHub Actions workflow builds and smoke tests this mode. With Supabase configured and a fresh build run `TEST_ORIGIN=http://localhost:3000 node gate-test.mjs`. access-test.sql is a rollback-only database test for a clean staging project.
+
+Push this folder to a private GitHub repository and import it in Vercel using the Next.js preset. Set environment variables before building, including for preview deployments. The build refuses Vercel deployments without both public Supabase settings. Keep staging and production data separate. Rebuild after changing public variables.
+
+Before launch, test a full confirmation email, single-use and revoked links, admin suspension, two simultaneous sessions, DMs, group chat, allowed and denied file downloads, microphone permissions, mute and disconnect, and live NewsData results. Review Supabase security advisors and set backups and storage retention.
+
+## Assets
+
+Photography from images.unsplash.com under the Unsplash License. Photo IDs in file order are 1446776811953-b23d57bd21aa, 1470770841072-f978cf4d019e, 1473448912268-2022ce9509d8, 1485827404703-89b55fcc595e, 1500530855697-b586d89ba3ee, 1500648767791-00dcc994a43e, 1501785888041-af3ef285b470 and 1542751371-adc38448a05e. The local portrait represents sample content. Inter is distributed through Fontsource. See SHADCN-LICENSE for the adapted button.

@@ -1,0 +1,20 @@
+begin;
+insert into auth.users(id,email,email_confirmed_at) select ('00000000-1111-4111-8111-00000000000'||i)::uuid,'club-test-'||i||'@example.invalid',now() from generate_series(1,3)i;
+insert into club_people(id,name,admin) select id,'test',email like '%1@%' from auth.users where email like 'club-test-%@example.invalid' and id::text like '00000000-1111-4111-8111-00000000000%' and email not like '%2@%';
+set local role authenticated;
+set local request.jwt.claim.sub='00000000-1111-4111-8111-000000000001';
+insert into club_passes(id,email) values('00000000-1111-4111-8111-000000000004','club-test-2@example.invalid');
+insert into club_items(kind,data) values('Tasks','{}');
+insert into club_rooms(id,name,members) values('00000000-1111-4111-8111-000000000005','dm',array[auth.uid(),'00000000-1111-4111-8111-000000000002'::uuid]);
+insert into club_posts(room,body) values('00000000-1111-4111-8111-000000000005','test');
+set local request.jwt.claim.sub='00000000-1111-4111-8111-000000000002';
+select join_club('00000000-1111-4111-8111-000000000004','B');
+do $$ begin
+if exists(select from club_items) or not exists(select from club_posts) then raise exception 'isolation failed'; end if;
+begin insert into club_passes(email) values('x');raise exception 'admin bypass';exception when insufficient_privilege then null;end;
+end $$;
+insert into club_friends(target) values('00000000-1111-4111-8111-000000000003');
+set local request.jwt.claim.sub='00000000-1111-4111-8111-000000000003';
+update club_friends set accepted=true where target=auth.uid();
+select (select count(*) from club_posts) outsider_posts,(select count(*) from club_friends where accepted) accepted;
+rollback;
