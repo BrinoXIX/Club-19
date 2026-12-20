@@ -74,9 +74,14 @@ export async function POST(req: Request) {
   if (!user || !data) return error("Room unavailable");
   const {
     LIVEKIT_URL: url,
-    LIVEKIT_API_KEY: key,
+    LIVEKIT_API_KEY: rawKey,
     LIVEKIT_API_SECRET: secret,
   } = process.env;
+  const key = rawKey
+    ?.trim()
+    .replace(/^LIVEKIT_API_KEY\s*=\s*/, "")
+    .replace(/^["\x27]|["\x27]$/g, "")
+    .trim();
   if (!url || !key || !secret)
     return error("Configure LiveKit to enable voice.", 503);
   const token = new AccessToken(key, secret, { identity: user.id, ttl: "5m" });
