@@ -18,3 +18,5 @@ jobs:
           export CHROMIUM=$(node -p "require('playwright-core').chromium.executablePath()")
           npm test
           node news-browser.mjs
+          node change-test.mjs
+          node mobile-test.mjs

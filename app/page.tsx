@@ -1,6 +1,7 @@
 "use client";
+import { changed } from "./changes";
 import NewsroomView from "./NewsroomView";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import {
   House,
   FileText,
@@ -97,19 +98,59 @@ export default function App() {
     [busy, lock] = useState(false);
   const editor = useRef<HTMLDivElement>(null),
     scroll = useRef<HTMLDivElement>(null);
-  const me = s.people.find((p) => p.id === uid),
-    name = (id: string) =>
-      s.people.find((p) => p.id === id)?.name || "Former member";
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!modal || !viewport) return;
+    const root = document.documentElement.style;
+    const adjust = () => {
+      root.setProperty("--dialog-height", viewport.height + "px");
+      root.setProperty("--dialog-top", viewport.offsetTop + "px");
+    };
+    adjust();
+    viewport.addEventListener("resize", adjust);
+    viewport.addEventListener("scroll", adjust);
+    return () => {
+      viewport.removeEventListener("resize", adjust);
+      viewport.removeEventListener("scroll", adjust);
+      root.removeProperty("--dialog-height");
+      root.removeProperty("--dialog-top");
+    };
+  }, [modal]);
+  const version = useRef(0),
+    lastSync = useRef(0),
+    pinned = useRef(true);
+  const [mobile, setMobile] = useState(false);
+  const rooms = s.rooms
+    .filter((r) => !!r.server === (page === "Communities"))
+    .sort((a, b) => String(a.server).localeCompare(String(b.server)));
+  const activeRoom = rooms.find((r) => r.id === room) || rooms[0];
+  const chatPage = page === "Communities" || page === "Messages";
+  const roomKey = chatPage ? activeRoom?.id : null;
+  const [attachmentRoom, setAttachmentRoom] = useState("");
+  const peopleById = useMemo(
+    () => new Map(s.people.map((p) => [p.id, p])),
+    [s.people],
+  );
+  const me = peopleById.get(uid),
+    name = (id: string) => peopleById.get(id)?.name || "Former member";
   const items = (kind: string) => s.items.filter((i) => i.kind === kind);
   const headers = { Authorization: "Bearer " + token };
   useEffect(() => {
     theme(localStorage.theme === "dark");
-    toggle(innerWidth < 800);
+    const media = matchMedia("(max-width:799px)");
+    function resize() {
+      toggle(media.matches);
+      setMobile(media.matches);
+    }
+    resize();
+    media.addEventListener("change", resize);
+    const dispose = () => media.removeEventListener("change", resize);
     signup(!!location.hash.slice(1));
     if (!db) {
       set(JSON.parse(localStorage.club || "null") || seed());
       user("local");
       start(true);
+      return dispose;
     } else {
       const sub = db.auth.onAuthStateChange((_, session) => {
         auth(session?.access_token || "");
@@ -120,11 +161,15 @@ export default function App() {
           choose("");
           draft({});
           search("");
+          lastSync.current = 0;
           set(fresh());
           start(true);
         }
       });
-      return () => sub.data.subscription.unsubscribe();
+      return () => {
+        dispose();
+        sub.data.subscription.unsubscribe();
+      };
     }
   }, []);
   useEffect(() => {
@@ -136,7 +181,10 @@ export default function App() {
       ),
       time = setInterval(() => tick(new Date()), 30000);
     function key(e: KeyboardEvent) {
-      if (e.key === "Escape") open("");
+      if (e.key === "Escape") {
+        open("");
+        if (innerWidth < 800) toggle(true);
+      }
       if ((e.ctrlKey || e.metaKey) && e.key === "k") {
         e.preventDefault();
         open("Search");
@@ -149,8 +197,9 @@ export default function App() {
       window.removeEventListener("keydown", key);
     };
   }, [uid]);
-  async function refresh() {
+  async function refresh(force = false) {
     if (!db) return;
+    const at = version.current;
     const entries = await Promise.all(
       tables.map(async (t) => {
         let q = db!.from("club_" + t).select();
@@ -162,34 +211,96 @@ export default function App() {
       }),
     );
     if ((await db.auth.getSession()).data.session?.user.id !== uid) return;
+    if (!force && at !== version.current && lastSync.current) return;
+    lastSync.current = Date.now();
     set(Object.fromEntries(entries));
     start(true);
   }
   useEffect(() => {
     if (!db || !uid) return;
-    const load = () => refresh().catch((e) => warn(e.message));
+    let disposed = false,
+      connected = false,
+      loading = false;
+    const load = async () => {
+      if (disposed || loading) return;
+      loading = true;
+      try {
+        await refresh();
+      } catch (e: any) {
+        if (!disposed) {
+          warn(e.message);
+          start(true);
+        }
+      } finally {
+        loading = false;
+      }
+    };
     load();
-    const channel = db.channel("updates");
+    const channel = db.channel("workspace-" + uid);
     tables.forEach((t) =>
       channel.on(
         "postgres_changes",
         { event: "*", schema: "public", table: "club_" + t },
-        load,
+        (payload) => {
+          if (disposed) return;
+          const removed = payload.eventType === "DELETE",
+            row = removed ? payload.old : payload.new;
+          if (!row.id) return;
+          version.current++;
+          set((prev) => changed(prev, t, row, removed));
+        },
       ),
     );
-    channel.subscribe();
-    const timer = setInterval(load, 45000);
+    channel.subscribe((status) => {
+      const reconnect = !connected && status === "SUBSCRIBED";
+      connected = status === "SUBSCRIBED";
+      if (reconnect && Date.now() - lastSync.current > 10000) load();
+    });
+    function reconcile() {
+      if (
+        !document.hidden &&
+        Date.now() - lastSync.current > (connected ? 240000 : 30000)
+      )
+        load();
+    }
+    const timer = setInterval(reconcile, 45000);
+    document.addEventListener("visibilitychange", reconcile);
+    window.addEventListener("online", reconcile);
     return () => {
-      db!.removeChannel(channel);
+      disposed = true;
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", reconcile);
+      window.removeEventListener("online", reconcile);
+      db!.removeChannel(channel);
     };
   }, [uid]);
   useEffect(() => {
-    if (ready && !db) localStorage.club = JSON.stringify(s);
+    const lock = !!modal || (mobile && !fold);
+    if (lock) document.documentElement.style.overflow = "hidden";
+    return () => {
+      document.documentElement.style.overflow = "";
+    };
+  }, [modal, mobile, fold]);
+  useEffect(() => {
+    if (ready && !db)
+      try {
+        localStorage.club = JSON.stringify(s);
+      } catch {
+        warn("Browser storage is full. Changes may not persist.");
+      }
   }, [s, ready]);
   useEffect(() => {
-    scroll.current?.scrollIntoView({ block: "nearest" });
-  }, [room, s.posts.length, page]);
+    pinned.current = true;
+    attach(undefined);
+    setAttachmentRoom("");
+  }, [roomKey]);
+  useEffect(() => {
+    const el = scroll.current;
+    if (!el) return;
+    const last = s.posts.at(-1);
+    if (pinned.current || (last?.owner === uid && last?.room === roomKey))
+      el.scrollTop = el.scrollHeight;
+  }, [roomKey, s.posts, uid]);
   useEffect(() => {
     if (!me?.active) call?.disconnect();
   }, [me?.active, call]);
@@ -218,7 +329,8 @@ export default function App() {
         .single();
       if (error) throw error;
       if (t === "rooms" && !remove) choose(written.id);
-      await refresh();
+      version.current++;
+      set((prev) => changed(prev, t, written, remove));
     } else
       set((prev) => ({
         ...prev,
@@ -236,6 +348,16 @@ export default function App() {
               },
             ],
       }));
+  }
+  async function toggleTask(task: Row) {
+    const data = { ...task.data, done: !task.data.done };
+    if (db) set((prev) => changed(prev, "items", { ...task, data }));
+    try {
+      await save("items", { data }, task.id);
+    } catch (err) {
+      set((prev) => changed(prev, "items", task));
+      throw err;
+    }
   }
   function navigate(p: string) {
     go(p);
@@ -266,7 +388,7 @@ export default function App() {
     requests = s.friends.filter((f) => f.target === uid && !f.accepted);
   const avatar = (
     <span className="avatar">
-      {db ? me?.name?.[0] : <img src="/150064.jpg" alt="Brino" />}
+      {db ? me?.name?.[0] : <img src="/150064.webp" alt="Brino" />}
     </span>
   );
   const logo = (
@@ -289,7 +411,7 @@ export default function App() {
   );
   if (!ready || !me?.active)
     return (
-      <main className="gate">
+      <main className={dark ? "gate dark" : "gate"}>
         {notice}
         <form
           className="card stack"
@@ -308,7 +430,7 @@ export default function App() {
                 });
                 if (error) throw error;
                 history.replaceState(null, "", "/");
-                await refresh();
+                await refresh(true);
               } else {
                 if (register) {
                   const pass =
@@ -421,15 +543,9 @@ export default function App() {
           <button
             aria-label="Toggle task"
             className={"box " + (i.data.done ? "checked" : "")}
-            onClick={() =>
-              run(() =>
-                save(
-                  "items",
-                  { data: { ...i.data, done: !i.data.done } },
-                  i.id,
-                ),
-              )
-            }
+            disabled={busy}
+            aria-pressed={!!i.data.done}
+            onClick={() => run(() => toggleTask(i))}
           >
             {i.data.done && <Check />}
           </button>
@@ -540,10 +656,7 @@ export default function App() {
       save={(row, id, remove) => run(() => save("items", row, id, remove))}
     />
   ) : null;
-  const rooms = s.rooms
-      .filter((r) => !!r.server === (page === "Communities"))
-      .sort((a, b) => String(a.server).localeCompare(String(b.server))),
-    current = rooms.find((r) => r.id === room) || rooms[0];
+  const current = activeRoom;
   async function join() {
     const r = await fetch("/api", {
       method: "POST",
@@ -606,7 +719,7 @@ export default function App() {
     );
   }
   const chat = (
-    <div className="columns">
+    <div className="columns conversation">
       <section className="card stack">
         {page === "Messages" ? (
           s.people.some((p) => p.active && p.id !== uid) ? (
@@ -634,7 +747,15 @@ export default function App() {
               </B>
             )}
           </div>
-          <div className="messages">
+          <div
+            ref={scroll}
+            className="messages"
+            onScroll={(e) => {
+              const el = e.currentTarget;
+              pinned.current =
+                el.scrollHeight - el.scrollTop - el.clientHeight < 70;
+            }}
+          >
             {s.posts
               .filter((p) => p.room === current.id)
               .map((p) => (
@@ -662,10 +783,10 @@ export default function App() {
                   )}
                 </div>
               ))}
-            <div ref={scroll} />
           </div>
           <form
-            className="row"
+            key={current.id}
+            className="row composer"
             onSubmit={(e) => {
               e.preventDefault();
               const f = e.currentTarget,
@@ -673,7 +794,9 @@ export default function App() {
               if (!body && !file) return;
               run(async () => {
                 let attachment;
-                if (file) {
+                if (file && attachmentRoom === current.id) {
+                  if (file.size > 15728640)
+                    throw Error("Choose a file under 15 MiB.");
                   attachment =
                     current.id +
                     "/" +
@@ -697,12 +820,15 @@ export default function App() {
                 <input
                   hidden
                   type="file"
-                  onChange={(e) => attach(e.target.files?.[0])}
+                  onChange={(e) => {
+                    attach(e.target.files?.[0]);
+                    setAttachmentRoom(current.id);
+                  }}
                 />
               </label>
             )}
-            <input name="body" placeholder="Message…" />
-            <B disabled={busy}>
+            <input disabled={busy} name="body" placeholder="Message…" />
+            <B aria-label="Send message" disabled={busy}>
               <Send />
             </B>
           </form>
@@ -814,7 +940,7 @@ export default function App() {
     <div className={(dark ? "dark " : "") + (fold ? "fold " : "") + "shell"}>
       {notice}
       {!fold && <div className="shade" onClick={() => toggle(true)} />}
-      <aside>
+      <aside inert={fold || !!modal}>
         {logo}
         {Object.entries(nav).map(([p, Icon], i) =>
           p === "Admin" && !me.admin ? null : (
@@ -849,14 +975,22 @@ export default function App() {
           <ChevronRight className="ml-auto" />
         </button>
       </aside>
-      <main>
+      <main inert={!!modal || (mobile && !fold)}>
         <header>
-          <button aria-label="Toggle sidebar" onClick={() => toggle(!fold)}>
+          <button
+            aria-label="Toggle sidebar"
+            aria-expanded={!fold}
+            onClick={() => toggle(!fold)}
+          >
             <PanelLeft />
           </button>
           <i />
-          {page}
-          <button className="search" onClick={() => open("Search")}>
+          <span className="pageLabel">{page}</span>
+          <button
+            aria-label="Search"
+            className="search"
+            onClick={() => open("Search")}
+          >
             <Search /> <span>Search anything...</span>
             <kbd>⌘ K</kbd>
           </button>
@@ -880,7 +1014,7 @@ export default function App() {
                   backgroundImage:
                     "linear-gradient(90deg,#0b192991,transparent 85%),linear-gradient(0deg,#07162944,transparent 70%),url(/" +
                     photos[pic][0] +
-                    ".jpg)",
+                    (mobile ? "-sm.webp)" : ".webp)"),
                 }}
               >
                 <div>
@@ -1051,6 +1185,25 @@ export default function App() {
           )}
         </div>
       </main>
+      {mobile && fold && !modal && (
+        <nav className="mobileNav" aria-label="Quick navigation">
+          {(["Home", "Notes", "Tasks", "Messages", "Newsroom"] as const).map(
+            (p) => {
+              const Icon = nav[p];
+              return (
+                <button
+                  key={p}
+                  aria-current={page === p ? "page" : undefined}
+                  onClick={() => navigate(p)}
+                >
+                  <Icon />
+                  {p}
+                </button>
+              );
+            },
+          )}
+        </nav>
+      )}
       {call && (
         <div className="call">
           <button
@@ -1069,6 +1222,9 @@ export default function App() {
       {modal && (
         <div
           className="overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label={modal}
           onMouseDown={(e) => e.target === e.currentTarget && open("")}
         >
           <form
@@ -1087,7 +1243,11 @@ export default function App() {
                     )[modal]
                   : modal}
               </h2>
-              <button type="button" onClick={() => open("")}>
+              <button
+                type="button"
+                aria-label="Close dialog"
+                onClick={() => open("")}
+              >
                 <X />
               </button>
             </div>
@@ -1243,8 +1403,9 @@ export default function App() {
                             <button
                               type="button"
                               key={c}
-                              onMouseDown={(e) => {
-                                e.preventDefault();
+                              onPointerDown={(e) => e.preventDefault()}
+                              onClick={() => {
+                                editor.current?.focus();
                                 document.execCommand(c);
                               }}
                             >

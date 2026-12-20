@@ -28,7 +28,7 @@ Sign in, open Admin, invite an email, then copy the seven-day link and send it p
 - Newsroom polls every five minutes while open. The server caches RSS and Atom feeds for four minutes. Trending ranks stories by distinct publisher coverage and recency within 24 hours. Breaking requires a publisher label and a timestamp within three hours. Source availability varies. Check publisher terms. The local publisher icons are site favicons.
 - Set LIVEKIT_URL to a wss endpoint and LIVEKIT_API_KEY and LIVEKIT_API_SECRET to its credentials. Keep all three server-side. Join voice from the same conversation or server channel on two devices. A chat post signals the call. Members join explicitly. Suspending an account prevents new tokens. Disconnect existing rooms through LiveKit for immediate removal.
 - All communities are club-wide. Admins create channels grouped by community name. Private conversations have fixed recipients. Only friends can initiate new chats with members who enable that setting. Uploads have a 15 MiB cap. Signed downloads expire after 60 seconds. Deleting channels does not purge stored files.
-- This implementation targets small groups. The client refreshes RLS-filtered snapshots on Realtime changes and every 45 seconds. It shows the latest 1,000 visible messages in aggregate. Other tables use the project's default row cap. Notifications are in-app with per-browser read state. Folders group notes by name.
+- This implementation targets small groups. The client applies individual Realtime changes and reconciles visible sessions roughly every four minutes, with more frequent retries while disconnected. It shows the latest 1,000 visible messages in aggregate. Other tables use the project's default row cap. Notifications are in-app with per-browser read state. Folders group notes by name.
 
 ## 4. Verify and deploy
 
@@ -42,3 +42,7 @@ Before launch, test a full confirmation email, single-use and revoked links, adm
 
 Photography from images.unsplash.com under the Unsplash License. Photo IDs in file order are 1446776811953-b23d57bd21aa, 1470770841072-f978cf4d019e, 1473448912268-2022ce9509d8, 1485827404703-89b55fcc595e, 1500530855697-b586d89ba3ee, 1500648767791-00dcc994a43e, 1501785888041-af3ef285b470 and 1542751371-adc38448a05e. The local portrait represents sample content. Inter is distributed through Fontsource. See SHADCN-LICENSE for the adapted button.
 Sports cover photo from Unsplash, image 1461896836934-ffe607ba8211.
+
+## Mobile
+
+On iPhone use Safari → Share → Add to Home Screen. On Android use Chrome → Add to Home screen or Install app. The standalone app uses the same online membership checks. No offline workspace data is stored by a service worker. Run node mobile-test.mjs against the local browser-only build and node change-test.mjs for realtime update tests.

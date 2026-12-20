@@ -11,10 +11,19 @@ import {
 import { archive, type Row } from "./data";
 import { Button as B } from "./button";
 
+let recent:
+  | {
+      token: string;
+      at: number;
+      stories: Row[];
+      available: number;
+      total: number;
+    }
+  | undefined;
 const topics = ["World", "Technology", "Gaming", "AI", "Sports"];
 const covers: Record<string, string> = {
-  AI: "/148582.jpg",
-  Sports: "/sports.jpg",
+  AI: "/148582.webp",
+  Sports: "/sports.webp",
   ...Object.fromEntries(archive.map((x) => [x.category, x.image])),
 };
 function age(time: number, now: number) {
@@ -80,6 +89,13 @@ export default function NewsroomView({
         if (!alive) return;
         if (!data.stories?.length) throw Error();
         last = Date.now();
+        recent = {
+          token,
+          at: last,
+          stories: data.stories,
+          available: data.available,
+          total: data.total,
+        };
         setNews(data.stories);
         setStatus({
           at: last,
@@ -94,8 +110,20 @@ export default function NewsroomView({
         if (alive) load(false);
       }
     }
-    update();
-    const tick = setInterval(update, 300000);
+    if (!retry && recent?.token === token && Date.now() - recent.at < 300000) {
+      last = recent.at;
+      setNews(recent.stories);
+      setStatus({
+        at: last,
+        available: recent.available,
+        total: recent.total,
+        failed: false,
+      });
+      load(false);
+    } else update();
+    const tick = setInterval(() => {
+      if (!document.hidden && Date.now() - last >= 299000) update();
+    }, 30000);
     function resume() {
       if (!document.hidden && Date.now() - last >= 300000) update();
     }
@@ -191,6 +219,15 @@ export default function NewsroomView({
               className="card stack prefs"
               onSubmit={(e) => {
                 e.preventDefault();
+                let recent:
+                  | {
+                      token: string;
+                      at: number;
+                      stories: Row[];
+                      available: number;
+                      total: number;
+                    }
+                  | undefined;
                 const topics = new FormData(e.currentTarget).getAll("topic");
                 if (!topics.length) {
                   e.currentTarget

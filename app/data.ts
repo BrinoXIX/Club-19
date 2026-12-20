@@ -51,7 +51,7 @@ export const archive = [
   category,
   title,
   source,
-  image: "/" + img + ".jpg",
+  image: "/" + img + ".webp",
   link,
   description,
 }));
