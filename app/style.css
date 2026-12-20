@@ -1272,3 +1272,312 @@ html {
     );
   }
 }
+.photoFrame {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-size: 12px;
+  color: inherit;
+}
+.avatar .photoFrame {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+.avatar .photoFrame img {
+  inset: 0;
+}
+.messageHead {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  margin: 0 0 6px;
+}
+.messageHead .avatar {
+  width: 27px;
+  height: 27px;
+  font-size: 12px;
+}
+.messageHead b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.messageHead small {
+  font-size: 11px;
+  flex-shrink: 0;
+}
+.thread .messages {
+  min-height: 0;
+  overscroll-behavior: contain;
+  padding-bottom: 8px;
+}
+.thread .messages > div:last-child {
+  margin-bottom: 0;
+}
+.fileChip {
+  font-size: 12px;
+  max-height: 40px;
+  overflow: auto;
+}
+.portrait > .avatar,
+.portrait > img {
+  width: 104px;
+  height: 104px;
+  object-fit: cover;
+  border-radius: 50%;
+  font-size: 35px;
+}
+.portrait {
+  gap: 24px;
+  padding: 8px 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+.portrait .stack {
+  align-self: center;
+  gap: 10px;
+}
+.stack label > input:not([type="checkbox"]),
+.stack label > textarea {
+  margin-top: 8px;
+}
+.stack textarea {
+  display: block;
+  resize: vertical;
+  min-height: 90px;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  padding: 12px;
+  font-size: 16px;
+}
+.stack label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.stack input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: #6763c4;
+}
+.cropStage {
+  height: min(36dvh, 325px);
+  position: relative;
+  background: #11131a;
+  border-radius: 12px;
+  overflow: hidden;
+  flex-shrink: 0;
+  touch-action: none;
+}
+.cropPanel input[type="range"] {
+  padding: 0;
+  border: 0;
+  accent-color: #7872de;
+}
+.cropPanel button {
+  min-height: 40px;
+}
+.adminStats,
+.galleryGrid {
+  display: grid;
+  gap: 15px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.adminStats strong {
+  display: block;
+  font-size: 30px;
+  letter-spacing: -0.04em;
+  margin-top: 6px;
+  font-weight: 620;
+}
+.directory > .row input[type="search"] {
+  flex: 1;
+  min-width: 90px;
+}
+.directory > .row select {
+  width: auto;
+  max-width: 100%;
+}
+.identity {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.identity small {
+  display: block;
+  margin-top: 4px;
+}
+.memberEntry {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.memberEntry > .row,
+.memberActions,
+.galleryHeader {
+  flex-wrap: wrap;
+}
+.memberActions {
+  gap: 6px;
+}
+.memberActions button {
+  padding-inline: 12px;
+}
+.memberEntry form {
+  padding-top: 16px;
+}
+.danger {
+  color: #d84242;
+}
+.dark .danger {
+  color: #ff8989;
+}
+.galleryHeader {
+  gap: 17px;
+}
+.galleryHeader h2 {
+  margin-bottom: 3px;
+}
+.emptyGallery {
+  text-align: center;
+  padding: 60px 18px;
+}
+.emptyGallery svg {
+  margin: 0 auto 15px;
+  width: 34px !important;
+  height: 34px !important;
+}
+.galleryGrid button {
+  aspect-ratio: 1/1;
+  overflow: hidden;
+  width: 100%;
+  position: relative;
+  background: var(--hover);
+  border-radius: 13px;
+}
+.galleryGrid .photoFrame {
+  position: absolute;
+  inset: 0;
+}
+.galleryGrid img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.2s;
+}
+.galleryGrid button:hover img {
+  transform: scale(1.03);
+}
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: #0c0d11;
+  color: white;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  padding: max(8px, env(safe-area-inset-top)) 12px
+    max(8px, env(safe-area-inset-bottom));
+}
+.lightbox button {
+  width: 44px;
+  min-height: 44px;
+  justify-content: center;
+}
+.lightbox small {
+  color: #c6c9d1;
+}
+.lightbox .row {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+.previewPhoto {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.previewPhoto img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+.zoomPhoto .photoFrame {
+  width: 220%;
+  height: 220%;
+}
+@media (max-width: 800px) {
+  .adminStats {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .galleryGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .galleryGrid button {
+    border-radius: 7px;
+  }
+  .memberActions {
+    width: 100%;
+  }
+  .memberActions button {
+    flex: 1;
+    font-size: 12px;
+    padding-inline: 5px;
+    gap: 4px;
+  }
+  .portrait {
+    gap: 15px;
+  }
+  .portrait > .avatar,
+  .portrait > img {
+    width: 88px;
+    height: 88px;
+  }
+  .galleryHeader .grow {
+    width: 75%;
+  }
+  .galleryHeader .primary {
+    width: 100%;
+  }
+  .typingChat .mobileNav,
+  .typingChat .call,
+  .typingChat .conversation > section:first-child {
+    display: none;
+  }
+  .typingChat .conversation .thread {
+    position: fixed;
+    top: var(--chatTop);
+    left: 0;
+    right: 0;
+    height: var(--chatHeight);
+    border: none;
+    border-radius: 0;
+    z-index: 7;
+    padding: 10px 14px 14px;
+    background: var(--panel);
+    gap: 8px;
+  }
+  .typingChat .thread .messages {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .typingChat .thread .composer,
+  .typingChat .thread .heading {
+    flex-shrink: 0;
+  }
+  .typingChat .thread .heading button {
+    min-height: 34px;
+  }
+  .typingChat .thread .heading {
+    margin: 0;
+  }
+  .typingChat .thread input {
+    font-size: 16px;
+  }
+}

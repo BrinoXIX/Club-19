@@ -8,15 +8,15 @@ Run `npm ci` then `npm run dev`. Open http://localhost:3000. Without Supabase va
 
 ## 2. Enable membership
 
-The Club 19 Supabase project in .env.example already has both migrations. On a fresh Supabase project run schema.sql once with the SQL editor and change the two public settings. Keep the private bucket and RLS enabled. Never put an elevated Supabase key in the client.
+The Club 19 Supabase project in .env.example already has both migrations. On a fresh Supabase project run schema.sql then profiles-gallery.sql once with the SQL editor and change the two public settings. Keep the private bucket and RLS enabled. Never put an elevated Supabase key in the client.
 
 Copy .env.example to .env.local before building. Set Supabase Auth Site URL and allowed redirects to the app origins. Enable email/password signup and email confirmation. Set a strong password policy and configure production SMTP and rate limits.
 
 To bootstrap the first admin, use Supabase Authentication to create the owner's account with a confirmed email under your control. Run this in the SQL editor after replacing the address and display name. Confirm exactly one row returns.
 
 ```sql
-insert into public.club_people(id,name,admin)
-select id,'Brino',true from auth.users
+insert into public.club_people(id,name,admin,gallery_owner)
+select id,'Brino',true,true from auth.users
 where lower(email)=lower('replace@example.invalid') and email_confirmed_at is not null
 returning id,name;
 ```
@@ -46,3 +46,11 @@ Sports cover photo from Unsplash, image 1461896836934-ffe607ba8211.
 ## Mobile
 
 On iPhone use Safari → Share → Add to Home Screen. On Android use Chrome → Add to Home screen or Install app. The standalone app uses the same online membership checks. No offline workspace data is stored by a service worker. Run node mobile-test.mjs against the local browser-only build and node change-test.mjs for realtime update tests.
+
+## Profiles and private media
+
+Open Settings to edit your profile and crop a member-visible avatar. Only the designated gallery owner can use the private gallery. Supabase RLS restricts access even for other workspace admins. Originals retain metadata and have a 25 MB limit each. Storage is not end-to-end encrypted.
+
+Ban suspends workspace access until lifted. An existing LiveKit connection may persist until disconnected. Remove requires a fresh invitation to rejoin and retains the authentication account, posts and stored files.
+
+Run privacy-test.sql in staging after assigning the gallery owner. Run gallery-test.mjs against an isolated test build on port 3195 configured with NEXT_PUBLIC_SUPABASE_URL=https://fixture.invalid and NEXT_PUBLIC_SUPABASE_KEY=example.

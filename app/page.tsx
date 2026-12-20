@@ -1,4 +1,8 @@
 "use client";
+import { Avatar } from "./photos";
+import dynamic from "next/dynamic";
+import { Images } from "lucide-react";
+import { useChatViewport } from "./useChatViewport";
 import { changed } from "./changes";
 import NewsroomView from "./NewsroomView";
 import { useState, useEffect, useRef, useMemo } from "react";
@@ -46,6 +50,9 @@ import {
   type Row,
   type State,
 } from "./data";
+const Profile = dynamic(() => import("./Profile"));
+const Gallery = dynamic(() => import("./Gallery"));
+const AdminPanel = dynamic(() => import("./AdminPanel"));
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const db = url
   ? createClient(url, process.env.NEXT_PUBLIC_SUPABASE_KEY!)
@@ -59,6 +66,7 @@ const nav = {
   Messages: MessageCircle,
   Communities: Boxes,
   Friends: Users,
+  Gallery: Images,
   Admin: Shield,
   Settings,
 };
@@ -126,6 +134,7 @@ export default function App() {
   const activeRoom = rooms.find((r) => r.id === room) || rooms[0];
   const chatPage = page === "Communities" || page === "Messages";
   const roomKey = chatPage ? activeRoom?.id : null;
+  useChatViewport(mobile && !modal, roomKey);
   const [attachmentRoom, setAttachmentRoom] = useState("");
   const peopleById = useMemo(
     () => new Map(s.people.map((p) => [p.id, p])),
@@ -181,6 +190,7 @@ export default function App() {
       ),
       time = setInterval(() => tick(new Date()), 30000);
     function key(e: KeyboardEvent) {
+      if (document.querySelector(".lightbox,.cropPanel")) return;
       if (e.key === "Escape") {
         open("");
         if (innerWidth < 800) toggle(true);
@@ -386,11 +396,36 @@ export default function App() {
       .sort((a, b) => a.data.time.localeCompare(b.data.time));
   const alerts = s.posts.filter((i) => i.owner !== uid && i.created > seen),
     requests = s.friends.filter((f) => f.target === uid && !f.accepted);
-  const avatar = (
-    <span className="avatar">
-      {db ? me?.name?.[0] : <img src="/150064.webp" alt="Brino" />}
-    </span>
-  );
+  const avatar = <Avatar db={db} person={me} />;
+  const allowedPage = (p: string) =>
+    p === "Admin"
+      ? !!me?.admin
+      : p === "Gallery"
+        ? !!(db && me?.gallery_owner)
+        : true;
+  async function moderate(id: string, operation: string) {
+    if (db) {
+      const { error } = await db.rpc("club_moderate", {
+        member_id: id,
+        operation,
+      });
+      if (error) throw error;
+      await refresh(true);
+    } else
+      await save(
+        "people",
+        { active: operation === "unban" },
+        id,
+        operation === "remove",
+      );
+    warn(
+      operation === "remove"
+        ? "Membership removed"
+        : operation === "ban"
+          ? "Member banned"
+          : "Member restored",
+    );
+  }
   const logo = (
     <div className="logo">
       <svg viewBox="0 0 38 32" width="36" fill="currentColor">
@@ -431,6 +466,7 @@ export default function App() {
                 if (error) throw error;
                 history.replaceState(null, "", "/");
                 await refresh(true);
+                navigate("Settings");
               } else {
                 if (register) {
                   const pass =
@@ -737,7 +773,7 @@ export default function App() {
         {channels()}
       </section>
       {current && (
-        <section className="card stack">
+        <section className="card stack thread">
           <div className="heading">
             <h2>{current.name}</h2>
             {db && !call && (
@@ -760,8 +796,11 @@ export default function App() {
               .filter((p) => p.room === current.id)
               .map((p) => (
                 <div key={p.id}>
-                  <b>{name(p.owner)}</b>{" "}
-                  <small>{new Date(p.created).toLocaleString()}</small>
+                  <div className="messageHead">
+                    <Avatar db={db} person={peopleById.get(p.owner)} />
+                    <b>{name(p.owner)}</b>
+                    <small>{new Date(p.created).toLocaleString()}</small>
+                  </div>
                   <div>{p.body}</div>
                   {p.attachment && (
                     <button
@@ -827,63 +866,78 @@ export default function App() {
                 />
               </label>
             )}
-            <input disabled={busy} name="body" placeholder="Message…" />
-            <B aria-label="Send message" disabled={busy}>
+            <input
+              readOnly={busy}
+              enterKeyHint="send"
+              name="body"
+              placeholder="Message…"
+            />
+            <B
+              aria-label="Send message"
+              onPointerDown={(e) => e.preventDefault()}
+              disabled={busy}
+            >
               <Send />
             </B>
           </form>
-          {file?.name}
+          {file && (
+            <button
+              className="fileChip"
+              onClick={() => {
+                attach(undefined);
+                const el = document.querySelector<HTMLInputElement>(
+                  ".composer input[type=file]",
+                );
+                if (el) el.value = "";
+              }}
+            >
+              <X />
+              {file.name}
+            </button>
+          )}
         </section>
       )}
     </div>
   );
-  const members = (admin = false) => (
+  const members = () => (
     <section className="card stack">
       <h2>Members</h2>
       {s.people
-        .filter((p) => p.id !== uid)
+        .filter((p) => p.id !== uid && p.active)
         .map((p) => {
           const f = s.friends.find(
             (x) => x.owner === p.id || x.target === p.id,
           );
           return (
             <div className="row" key={p.id}>
-              {p.name}
-              {admin ? (
+              <Avatar db={db} person={p} />
+              <div className="identity">
+                <b>{p.name}</b>
+                <small>{p.bio}</small>
+              </div>
+              {f && !f.accepted && f.target === uid && (
                 <B
                   onClick={() =>
-                    run(() => save("people", { active: !p.active }, p.id))
+                    run(() => save("friends", { accepted: true }, f.id))
                   }
                 >
-                  {p.active ? "Suspend" : "Restore"}
+                  Accept
                 </B>
-              ) : (
-                <>
-                  {f && !f.accepted && f.target === uid && (
-                    <B
-                      onClick={() =>
-                        run(() => save("friends", { accepted: true }, f.id))
-                      }
-                    >
-                      Accept
-                    </B>
-                  )}
-                  <B
-                    variant="outline"
-                    onClick={() =>
-                      run(() => save("friends", { target: p.id }, f?.id, !!f))
-                    }
-                  >
-                    {!f
-                      ? "Add friend"
-                      : f.accepted
-                        ? "Unfriend"
-                        : f.target === uid
-                          ? "Decline"
-                          : "Cancel request"}
-                  </B>
-                </>
               )}
+              <B
+                variant="outline"
+                onClick={() =>
+                  run(() => save("friends", { target: p.id }, f?.id, !!f))
+                }
+              >
+                {!f
+                  ? "Add friend"
+                  : f.accepted
+                    ? "Unfriend"
+                    : f.target === uid
+                      ? "Decline"
+                      : "Cancel request"}
+              </B>
             </div>
           );
         })}
@@ -943,7 +997,7 @@ export default function App() {
       <aside inert={fold || !!modal}>
         {logo}
         {Object.entries(nav).map(([p, Icon], i) =>
-          p === "Admin" && !me.admin ? null : (
+          !allowedPage(p) ? null : (
             <div
               key={p}
               className={
@@ -1003,7 +1057,12 @@ export default function App() {
             <Bell />
             {!!(alerts.length + requests.length) && <i />}
           </button>
-          <button onClick={() => navigate("Settings")}>{avatar}</button>
+          <button
+            aria-label="Edit profile"
+            onClick={() => navigate("Settings")}
+          >
+            {avatar}
+          </button>
         </header>
         <div className="content">
           {home ? (
@@ -1055,7 +1114,7 @@ export default function App() {
               {newsroom}
             </>
           ) : (
-            <h1>{page}</h1>
+            <h1>{page === "Admin" ? "Admin dashboard" : page}</h1>
           )}
           {page === "Tasks" && taskCard}
           {page === "Calendar" && (
@@ -1105,8 +1164,18 @@ export default function App() {
           {page === "Friends" && members()}
           {page === "Admin" && me.admin && (
             <>
-              {members(true)}
+              <AdminPanel
+                db={db}
+                s={s}
+                uid={uid}
+                run={run}
+                busy={busy}
+                update={(id, fields) => save("people", fields, id)}
+                moderate={moderate}
+                profile={() => navigate("Settings")}
+              />
               <section className="card stack">
+                <h2>Communities</h2>
                 <B onClick={() => open("New channel")}>
                   Create community or channel
                 </B>
@@ -1114,11 +1183,21 @@ export default function App() {
               </section>
               {db && (
                 <section className="card stack">
+                  <h2>Invitations</h2>
                   <B onClick={() => open("Invitation")}>Invite member</B>
                   {s.passes.map((p) => (
                     <div className="row" key={p.id}>
-                      {p.email}
+                      <div className="identity">
+                        {p.email}
+                        <small>
+                          {Date.parse(p.expires) < Date.now()
+                            ? "Expired"
+                            : "Expires " +
+                              new Date(p.expires).toLocaleDateString()}
+                        </small>
+                      </div>
                       <button
+                        disabled={Date.parse(p.expires) < Date.now()}
                         onClick={() =>
                           run(async () => {
                             await navigator.clipboard.writeText(
@@ -1144,44 +1223,41 @@ export default function App() {
             </>
           )}
           {page === "Settings" && (
-            <form
-              className="card stack"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const f = new FormData(e.currentTarget);
-                run(async () => {
-                  await save(
-                    "people",
-                    { name: f.get("name"), private: f.has("private") },
-                    uid,
-                  );
-                  warn("Profile saved");
-                });
-              }}
-            >
-              Display name
-              <input name="name" defaultValue={me.name} required />
-              <label>
-                <input
-                  type="checkbox"
-                  name="private"
-                  defaultChecked={me.private}
-                />{" "}
-                Only friends can start new chats with me
-              </label>
-              <B>Save profile</B>
-              {db ? (
-                <button type="button" onClick={signout}>
-                  <LogOut />
-                  Sign out
-                </button>
-              ) : (
-                <p>
-                  Local workspace · Stored in this browser. Connect Supabase for
-                  invitations and multiplayer features.
-                </p>
-              )}
-            </form>
+            <>
+              <Profile
+                key={uid}
+                person={me}
+                db={db}
+                run={run}
+                busy={busy}
+                save={(fields) => save("people", fields, uid)}
+              />
+              <section className="card stack">
+                {me.admin && (
+                  <button onClick={() => navigate("Admin")}>
+                    <Shield />
+                    Admin dashboard
+                  </button>
+                )}
+                {db && me.gallery_owner && (
+                  <button onClick={() => navigate("Gallery")}>
+                    <Images />
+                    Private gallery
+                  </button>
+                )}
+                {db ? (
+                  <button onClick={signout}>
+                    <LogOut />
+                    Sign out
+                  </button>
+                ) : (
+                  <p>Local workspace · Stored in this browser.</p>
+                )}
+              </section>
+            </>
+          )}
+          {page === "Gallery" && db && me.gallery_owner && (
+            <Gallery db={db} id={uid} key={uid} />
           )}
         </div>
       </main>
@@ -1261,7 +1337,7 @@ export default function App() {
                 />
                 {[
                   ...Object.keys(nav)
-                    .filter((p) => p !== "Admin" || me.admin)
+                    .filter(allowedPage)
                     .map((p) => ({ label: p, action: () => navigate(p) })),
                   ...s.items
                     .filter((i) => i.kind !== "NewsPreferences")

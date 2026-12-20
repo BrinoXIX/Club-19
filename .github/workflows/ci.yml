@@ -20,3 +20,4 @@ jobs:
           node news-browser.mjs
           node change-test.mjs
           node mobile-test.mjs
+          node personal-test.mjs

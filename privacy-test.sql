@@ -1,0 +1,32 @@
+begin;
+insert into auth.users(id,email,email_confirmed_at) select ('00000000-1111-4111-8111-00000000000'||i)::uuid,'media-check-'||i||'@example.invalid',now() from generate_series(1,3)i;
+insert into public.club_people(id,name,admin) select ('00000000-1111-4111-8111-00000000000'||i)::uuid,'Media test',i=1 from generate_series(1,3)i;
+select set_config('test.owner',(select id::text from public.club_people where gallery_owner),true);
+set local role authenticated;
+select set_config('request.jwt.claim.sub',current_setting('test.owner'),true);
+insert into storage.objects(bucket_id,name) values ('club-gallery',auth.uid()::text||'/full/policy-test-photo.jpg');
+do $$ begin if not exists(select from storage.objects where bucket_id='club-gallery' and name like '%/policy-test-photo.jpg') then raise exception 'owner denied'; end if; end $$;
+set local request.jwt.claim.sub='00000000-1111-4111-8111-000000000002';
+do $$ begin
+if exists(select from storage.objects where bucket_id='club-gallery') then raise exception 'gallery leak';end if;
+begin insert into storage.objects(bucket_id,name) values('club-gallery',auth.uid()::text||'/full/test.jpg'); raise exception 'gallery write allowed';exception when insufficient_privilege then null;end;
+begin update public.club_people set gallery_owner=true where id=auth.uid();raise exception 'owner escalation';exception when insufficient_privilege then null;end;
+begin perform public.club_moderate('00000000-1111-4111-8111-000000000003','ban');raise exception 'ban allowed';exception when insufficient_privilege then null;end;
+end $$;
+insert into storage.objects(bucket_id,name) values('club-avatars',auth.uid()::text||'/00000000-1111-4111-8111-000000000002.jpg');
+update public.club_people set avatar=auth.uid()::text||'/00000000-1111-4111-8111-000000000002.jpg', bio='hello' where id=auth.uid();
+set local request.jwt.claim.sub='00000000-1111-4111-8111-000000000001';
+do $$ begin
+if exists(select from storage.objects where bucket_id='club-gallery') then raise exception 'admin leak';end if;
+if not exists(select from storage.objects where bucket_id='club-avatars' and name like '00000000-1111-4111-8111-000000000002/%') then raise exception 'avatar denied';end if;
+begin perform public.club_moderate(current_setting('test.owner')::uuid,'remove');raise exception 'owner removal';exception when insufficient_privilege then null;end;
+end $$;
+update public.club_people set name='Edited' where id='00000000-1111-4111-8111-000000000002';
+select public.club_moderate('00000000-1111-4111-8111-000000000002','ban');
+set local request.jwt.claim.sub='00000000-1111-4111-8111-000000000002';
+do $$ begin if exists(select from club_people where id<>auth.uid()) then raise exception 'ban failed';end if; end $$;
+set local request.jwt.claim.sub='00000000-1111-4111-8111-000000000001';
+select public.club_moderate('00000000-1111-4111-8111-000000000002','unban');
+select public.club_moderate('00000000-1111-4111-8111-000000000003','remove');
+select exists(select from club_people where id='00000000-1111-4111-8111-000000000002' and active and name='Edited') restored,not exists(select from club_people where id='00000000-1111-4111-8111-000000000003') removed;
+rollback;
