@@ -799,3 +799,15 @@ select,
     flex-wrap: wrap;
   }
 }
+.articles article:not(:has(a > img:not([hidden]))) a {
+  display: block;
+  padding-top: 44px;
+}
+.articles article:not(:has(a > img:not([hidden]))) :is(span, button) {
+  background: var(--hover);
+  color: var(--ink);
+}
+.prefs [role="alert"] {
+  color: #d85146;
+  font-weight: 600;
+}

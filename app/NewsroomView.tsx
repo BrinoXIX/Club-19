@@ -14,7 +14,7 @@ import { Button as B } from "./button";
 const topics = ["World", "Technology", "Gaming", "AI", "Sports"];
 const covers: Record<string, string> = {
   AI: "/148582.jpg",
-  Sports: "/154275.jpg",
+  Sports: "/sports.jpg",
   ...Object.fromEntries(archive.map((x) => [x.category, x.image])),
 };
 function age(time: number, now: number) {
@@ -129,14 +129,16 @@ export default function NewsroomView({
   const leads = list.filter(
     (n, i) => list.findIndex((x) => x.category === n.category) === i,
   );
-  const visible = home
-    ? [...leads, ...list.filter((n) => !leads.includes(n))].slice(0, 3)
-    : list.slice(0, limit);
+  const ordered =
+    home || filter === "For you"
+      ? [...leads, ...list.filter((n) => !leads.includes(n))]
+      : list;
+  const visible = ordered.slice(0, home ? 3 : limit);
   return (
     <section className="news">
       <div className="heading">
         <Newspaper />
-        <h2>Newsroom</h2>
+        <h2>{home ? "Newsroom" : "Latest headlines"}</h2>
         <small
           className={status.at && !status.failed ? "liveDot" : ""}
           title={
@@ -190,7 +192,12 @@ export default function NewsroomView({
               onSubmit={(e) => {
                 e.preventDefault();
                 const topics = new FormData(e.currentTarget).getAll("topic");
-                if (!topics.length) return;
+                if (!topics.length) {
+                  e.currentTarget
+                    .querySelector("small")
+                    ?.setAttribute("role", "alert");
+                  return;
+                }
                 save({ kind: "NewsPreferences", data: { topics } }, record?.id);
                 show(false);
                 select("For you");
@@ -277,20 +284,29 @@ export default function NewsroomView({
       <div className="articles">
         {visible.map((n) => {
           const saved = bookmarks.find((i) => i.data.link === n.link);
-          const cover = covers[n.category] || "/144677.jpg";
+          const cover =
+            home || visible.find((x) => x.category === n.category) === n
+              ? covers[n.category]
+              : undefined;
           return (
             <article key={n.link}>
               <a href={n.link} target="_blank" rel="noreferrer">
-                <img
-                  loading="lazy"
-                  referrerPolicy="no-referrer"
-                  src={n.image || cover}
-                  alt=""
-                  onError={(e) => {
-                    if (e.currentTarget.getAttribute("src") !== cover)
-                      e.currentTarget.src = cover;
-                  }}
-                />
+                {(n.image || cover) && (
+                  <img
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    src={n.image || cover}
+                    alt=""
+                    onError={(e) => {
+                      if (
+                        cover &&
+                        e.currentTarget.getAttribute("src") !== cover
+                      )
+                        e.currentTarget.src = cover;
+                      else e.currentTarget.hidden = true;
+                    }}
+                  />
+                )}
                 <span>{n.category}</span>
                 <small className="byline">
                   {n.logo && <img alt="" src={n.logo} />} {n.source}

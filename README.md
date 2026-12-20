@@ -41,3 +41,4 @@ Before launch, test a full confirmation email, single-use and revoked links, adm
 ## Assets
 
 Photography from images.unsplash.com under the Unsplash License. Photo IDs in file order are 1446776811953-b23d57bd21aa, 1470770841072-f978cf4d019e, 1473448912268-2022ce9509d8, 1485827404703-89b55fcc595e, 1500530855697-b586d89ba3ee, 1500648767791-00dcc994a43e, 1501785888041-af3ef285b470 and 1542751371-adc38448a05e. The local portrait represents sample content. Inter is distributed through Fontsource. See SHADCN-LICENSE for the adapted button.
+Sports cover photo from Unsplash, image 1461896836934-ffe607ba8211.
