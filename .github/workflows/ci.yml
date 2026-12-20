@@ -15,4 +15,6 @@ jobs:
       - run: |
           npm start &
           curl --retry 15 --retry-connrefused --retry-delay 1 -fsS http://localhost:3000 >/dev/null
-          CHROMIUM=$(node -p "require('playwright-core').chromium.executablePath()") npm test
+          export CHROMIUM=$(node -p "require('playwright-core').chromium.executablePath()")
+          npm test
+          node news-browser.mjs

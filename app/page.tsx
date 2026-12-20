@@ -1,4 +1,5 @@
 "use client";
+import NewsroomView from "./NewsroomView";
 import { useState, useEffect, useRef } from "react";
 import {
   House,
@@ -21,7 +22,6 @@ import {
   MapPin,
   Check,
   X,
-  Bookmark,
   Trash2,
   Phone,
   Hash,
@@ -31,7 +31,6 @@ import {
   Mic,
   MicOff,
   LogOut,
-  ArrowRight,
   SquareCheckBig,
 } from "lucide-react";
 import { createClient } from "@supabase/supabase-js";
@@ -39,7 +38,6 @@ import DOMPurify from "dompurify";
 import { Button as B } from "./button";
 import {
   seed,
-  archive,
   dateKey,
   shift,
   photos,
@@ -90,8 +88,6 @@ export default function App() {
     [error, warn] = useState(""),
     [token, auth] = useState(""),
     [register, signup] = useState(false),
-    [news, feed] = useState<Row[]>(db ? [] : archive),
-    [filter, category] = useState("All"),
     [room, choose] = useState(""),
     [folder, group] = useState("All"),
     [call, connect] = useState<any>(),
@@ -188,29 +184,6 @@ export default function App() {
       clearInterval(timer);
     };
   }, [uid]);
-  useEffect(() => {
-    if ((db && !token) || !me?.active) return;
-    async function update() {
-      try {
-        const all = await Promise.all(
-          ["World", "Technology", "Gaming"].map(async (c) => {
-            const r = await fetch("/api?category=" + c, { headers });
-            const data = await r.json();
-            return r.ok ? data : [];
-          }),
-        );
-        if (all.some((a) => a.length))
-          feed(
-            all
-              .flatMap((a) => a.slice(0, 1))
-              .concat(all.flatMap((a) => a.slice(1))),
-          );
-      } catch {}
-    }
-    update();
-    const timer = setInterval(update, 900000);
-    return () => clearInterval(timer);
-  }, [token, me?.active]);
   useEffect(() => {
     if (ready && !db) localStorage.club = JSON.stringify(s);
   }, [s, ready]);
@@ -554,87 +527,19 @@ export default function App() {
       {!events.length && <p>No events scheduled.</p>}
     </section>
   );
-  const articles =
-    filter === "Saved"
-      ? items("Bookmarks").map((i) => i.data)
-      : news.filter((n) => home || filter === "All" || n.category === filter);
-  const newsroom = (
-    <section className="news">
-      <div className="heading">
-        <Newspaper />
-        <h2>Newsroom</h2>
-        {home && (
-          <button className="link" onClick={() => navigate("Newsroom")}>
-            View all <ArrowRight />
-          </button>
-        )}
-      </div>
-      {!home && (
-        <div className="row flex-wrap">
-          {["All", "World", "Technology", "Gaming", "Saved"].map((c) => (
-            <B
-              key={c}
-              variant={filter === c ? "default" : "outline"}
-              onClick={() => category(c)}
-            >
-              {c}
-            </B>
-          ))}
-          {!db && (
-            <small>
-              {news === archive ? "Local reading collection" : "Public feeds"}
-            </small>
-          )}
-        </div>
-      )}
-      <div className="articles">
-        {(home ? articles.slice(0, 3) : articles).map((n) => {
-          const cover =
-            archive.find((a) => a.category === n.category)?.image ||
-            "/144677.jpg";
-          const saved = items("Bookmarks").find((i) => i.data.link === n.link);
-          return (
-            <article key={n.link}>
-              <a href={n.link} target="_blank" rel="noreferrer">
-                <img
-                  loading="lazy"
-                  src={home ? cover : n.image || cover}
-                  alt=""
-                  onError={(e) => (e.currentTarget.src = cover)}
-                />
-                <span>{n.category}</span>
-                <h3>{n.title}</h3>
-                <small>{n.source} ↗</small>
-                {!home && <p>{n.description}</p>}
-              </a>
-              <button
-                aria-label="Bookmark"
-                onClick={() =>
-                  run(() =>
-                    save(
-                      "items",
-                      { kind: "Bookmarks", data: n },
-                      saved?.id,
-                      !!saved,
-                    ),
-                  )
-                }
-              >
-                <Bookmark fill={saved ? "currentColor" : "none"} />
-              </button>
-            </article>
-          );
-        })}
-      </div>
-      {!articles.length && (
-        <p>
-          {filter === "Saved"
-            ? "No saved stories."
-            : "Live news unavailable. Check NewsData.io configuration."}
-        </p>
-      )}
-    </section>
-  );
+  const newsroom = me?.active ? (
+    <NewsroomView
+      key={uid}
+      home={home}
+      local={!db}
+      now={now}
+      token={token}
+      items={s.items}
+      busy={busy}
+      view={() => navigate("Newsroom")}
+      save={(row, id, remove) => run(() => save("items", row, id, remove))}
+    />
+  ) : null;
   const rooms = s.rooms
       .filter((r) => !!r.server === (page === "Communities"))
       .sort((a, b) => String(a.server).localeCompare(String(b.server))),
@@ -1198,13 +1103,15 @@ export default function App() {
                   ...Object.keys(nav)
                     .filter((p) => p !== "Admin" || me.admin)
                     .map((p) => ({ label: p, action: () => navigate(p) })),
-                  ...s.items.map((i) => ({
-                    label: i.data.title,
-                    action: () =>
-                      i.kind === "Bookmarks"
-                        ? navigate("Newsroom")
-                        : change(i.kind, i),
-                  })),
+                  ...s.items
+                    .filter((i) => i.kind !== "NewsPreferences")
+                    .map((i) => ({
+                      label: i.data.title,
+                      action: () =>
+                        i.kind === "Bookmarks"
+                          ? navigate("Newsroom")
+                          : change(i.kind, i),
+                    })),
                   ...s.posts.map((p) => ({
                     label: p.body,
                     action: () => {

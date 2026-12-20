@@ -25,8 +25,8 @@ Sign in, open Admin, invite an email, then copy the seven-day link and send it p
 
 ## 3. Connect services
 
-- NEWSDATA_KEY enables NewsData.io in member mode. The client checks every 15 minutes. NewsData responses are cached for 30 minutes, with an RSS fallback on failure. Check plan quotas and publisher rights. Without a key the app uses BBC and GameSpot RSS. Home uses thematic category covers. Newsroom shows publisher images when available.
-- Set LIVEKIT_URL to a wss endpoint and LIVEKIT_API_KEY and LIVEKIT_API_SECRET to its credentials. Keep all three and NEWSDATA_KEY server-side. Join voice from the same conversation or server channel on two devices. A chat post signals the call. Members join explicitly. Suspending an account prevents new tokens. Disconnect existing rooms through LiveKit for immediate removal.
+- Newsroom polls every five minutes while open. The server caches RSS and Atom feeds for four minutes. Trending ranks stories by distinct publisher coverage and recency within 24 hours. Breaking requires a publisher label and a timestamp within three hours. Source availability varies. Check publisher terms. The local publisher icons are site favicons.
+- Set LIVEKIT_URL to a wss endpoint and LIVEKIT_API_KEY and LIVEKIT_API_SECRET to its credentials. Keep all three server-side. Join voice from the same conversation or server channel on two devices. A chat post signals the call. Members join explicitly. Suspending an account prevents new tokens. Disconnect existing rooms through LiveKit for immediate removal.
 - All communities are club-wide. Admins create channels grouped by community name. Private conversations have fixed recipients. Only friends can initiate new chats with members who enable that setting. Uploads have a 15 MiB cap. Signed downloads expire after 60 seconds. Deleting channels does not purge stored files.
 - This implementation targets small groups. The client refreshes RLS-filtered snapshots on Realtime changes and every 45 seconds. It shows the latest 1,000 visible messages in aggregate. Other tables use the project's default row cap. Notifications are in-app with per-browser read state. Folders group notes by name.
 
@@ -36,7 +36,7 @@ Run `npm run build` and `npm start`. With no .env.local, run `npm test` in a sec
 
 Push this folder to a private GitHub repository and import it in Vercel using the Next.js preset. Set environment variables before building, including for preview deployments. The build refuses Vercel deployments without both public Supabase settings. Keep staging and production data separate. Rebuild after changing public variables.
 
-Before launch, test a full confirmation email, single-use and revoked links, admin suspension, two simultaneous sessions, DMs, group chat, allowed and denied file downloads, microphone permissions, mute and disconnect, and live NewsData results. Review Supabase security advisors and set backups and storage retention.
+Before launch, test a full confirmation email, single-use and revoked links, admin suspension, two simultaneous sessions, DMs, group chat, allowed and denied file downloads, microphone permissions, mute and disconnect, and live publisher feeds. Review Supabase security advisors and set backups and storage retention.
 
 ## Assets
 

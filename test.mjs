@@ -8,7 +8,7 @@ try {
   const p = await b.newPage({ viewport: { width: 1360, height: 960 } });
   p.setDefaultTimeout(3500);
   p.on("pageerror", (e) => console.log(e.message));
-  await p.goto("http://localhost:3000");
+  await p.goto(process.env.TEST_ORIGIN || "http://localhost:3000");
   const click = (text) => p.getByText(text, { exact: true }).first().click();
   await p.waitForSelector(".hero");
   await p.screenshot({ path: "desktop.png" });

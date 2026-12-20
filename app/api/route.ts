@@ -1,5 +1,4 @@
-import { fetchStories } from "../news";
-import { rss } from "../rss";
+import { newsroom, sources } from "../news";
 import { createClient } from "@supabase/supabase-js";
 import { AccessToken } from "livekit-server-sdk";
 const error = (message: string, status = 403) =>
@@ -23,22 +22,15 @@ async function authorize(req: Request) {
 export async function GET(req: Request) {
   if (process.env.NEXT_PUBLIC_SUPABASE_URL && !(await authorize(req)))
     return error("Membership required");
-  const key = process.env.NEWSDATA_KEY,
-    category = new URL(req.url).searchParams.get("category");
-  if (!category || !["World", "Gaming", "Technology"].includes(category))
-    return error("Select a category", 400);
-  if (key && process.env.NEXT_PUBLIC_SUPABASE_URL) {
-    try {
-      return Response.json(await fetchStories(category));
-    } catch {
-      /* Retry through the category's RSS feed below. */
-    }
-  }
-  try {
-    return Response.json(await rss(category));
-  } catch {
-    return error("Feed unavailable", 503);
-  }
+  const category = new URL(req.url).searchParams.get("category");
+  if (category && !Object.hasOwn(sources, category))
+    return error("Unknown category", 400);
+  const result = await newsroom();
+  if (!result.stories.length) return error("Feeds unavailable", 503);
+  return Response.json(
+    category ? result.stories.filter((x) => x.category === category) : result,
+    { headers: { "Cache-Control": "private, no-store" } },
+  );
 }
 export async function POST(req: Request) {
   const db = await authorize(req);
