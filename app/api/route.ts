@@ -1,3 +1,4 @@
+import { fetchStories } from "../news";
 import { rss } from "../rss";
 import { createClient } from "@supabase/supabase-js";
 import { AccessToken } from "livekit-server-sdk";
@@ -26,39 +27,18 @@ export async function GET(req: Request) {
     category = new URL(req.url).searchParams.get("category");
   if (!category || !["World", "Gaming", "Technology"].includes(category))
     return error("Select a category", 400);
-  if (!key || !process.env.NEXT_PUBLIC_SUPABASE_URL) {
+  if (key && process.env.NEXT_PUBLIC_SUPABASE_URL) {
     try {
-      return Response.json(await rss(category));
+      return Response.json(await fetchStories(category));
     } catch {
-      return error("Feed unavailable", 503);
+      /* Retry through the category's RSS feed below. */
     }
   }
-  const filter =
-    category === "Gaming"
-      ? "q=gaming"
-      : category === "Technology"
-        ? "category=technology"
-        : "category=world";
-  const res = await fetch(
-    "https://newsdata.io/api/1/latest?language=en&" +
-      filter +
-      "&apikey=" +
-      encodeURIComponent(key),
-    { next: { revalidate: 900 } },
-  );
-  if (!res.ok) return error("News temporarily unavailable", 502);
-  return Response.json(
-    (await res.json()).results
-      .filter((r: any) => /^https?:\/\//.test(r.link))
-      .map((r: any) => ({
-        title: r.title,
-        link: r.link,
-        image: r.image_url,
-        description: r.description,
-        category,
-        source: r.source_id,
-      })),
-  );
+  try {
+    return Response.json(await rss(category));
+  } catch {
+    return error("Feed unavailable", 503);
+  }
 }
 export async function POST(req: Request) {
   const db = await authorize(req);

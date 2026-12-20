@@ -25,7 +25,7 @@ Sign in, open Admin, invite an email, then copy the seven-day link and send it p
 
 ## 3. Connect services
 
-- NEWSDATA_KEY enables NewsData.io in member mode. News refreshes every 15 minutes. Check plan quotas and publisher rights. Without a key the app uses BBC and GameSpot RSS. Home uses thematic category covers. Newsroom shows publisher images when available.
+- NEWSDATA_KEY enables NewsData.io in member mode. The client checks every 15 minutes. NewsData responses are cached for 30 minutes, with an RSS fallback on failure. Check plan quotas and publisher rights. Without a key the app uses BBC and GameSpot RSS. Home uses thematic category covers. Newsroom shows publisher images when available.
 - Set LIVEKIT_URL to a wss endpoint and LIVEKIT_API_KEY and LIVEKIT_API_SECRET to its credentials. Keep all three and NEWSDATA_KEY server-side. Join voice from the same conversation or server channel on two devices. A chat post signals the call. Members join explicitly. Suspending an account prevents new tokens. Disconnect existing rooms through LiveKit for immediate removal.
 - All communities are club-wide. Admins create channels grouped by community name. Private conversations have fixed recipients. Only friends can initiate new chats with members who enable that setting. Uploads have a 15 MiB cap. Signed downloads expire after 60 seconds. Deleting channels does not purge stored files.
 - This implementation targets small groups. The client refreshes RLS-filtered snapshots on Realtime changes and every 45 seconds. It shows the latest 1,000 visible messages in aggregate. Other tables use the project's default row cap. Notifications are in-app with per-browser read state. Folders group notes by name.
