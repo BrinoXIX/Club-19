@@ -1581,3 +1581,177 @@ html {
     font-size: 16px;
   }
 }
+
+/* Motion stays on individual surfaces so fixed chat and overlays keep their viewport. */
+:root {
+  --glide: cubic-bezier(0.22, 0.85, 0.28, 1);
+  --halo: color-mix(in srgb, #9286ff 36%, #88889944);
+}
+.shell,
+header,
+.card,
+.articles article,
+.gate {
+  transition:
+    background-color 220ms,
+    border-color 220ms,
+    box-shadow 240ms;
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid #9286ff;
+  outline-offset: 2px;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 7px;
+  }
+}
+@keyframes veil {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    scale: 0.96;
+    translate: 0 8px;
+  }
+}
+@keyframes tick {
+  0% {
+    scale: 0.55;
+    rotate: -16deg;
+  }
+  65% {
+    scale: 1.14;
+  }
+}
+@keyframes turn {
+  from {
+    rotate: -50deg;
+    scale: 0.7;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  button {
+    transition:
+      background-color 160ms,
+      color 160ms,
+      opacity 160ms,
+      box-shadow 210ms,
+      scale 180ms var(--glide),
+      translate 210ms var(--glide);
+  }
+  button:enabled:active {
+    scale: 0.96;
+    transition-duration: 70ms;
+  }
+  :is(aside, header, .mobileNav, .link, .add, .composer) button svg,
+  .link svg,
+  .add svg,
+  .avatar {
+    transition:
+      translate 240ms var(--glide),
+      rotate 280ms var(--glide),
+      scale 240ms var(--glide),
+      box-shadow 220ms;
+  }
+  .gate .card,
+  .overlay .card,
+  .lightbox .previewPhoto {
+    animation: settle 300ms var(--glide);
+  }
+  .overlay,
+  .shade,
+  .lightbox {
+    animation: veil 170ms ease-out;
+  }
+  .content > h1,
+  .hero > div:first-child,
+  .columns > .card,
+  .articles article:nth-child(-n + 6),
+  .galleryGrid button:nth-child(-n + 8),
+  .notice,
+  .call,
+  .messages > div:last-child {
+    animation: arrive 320ms var(--glide) backwards;
+  }
+  .columns > .card:nth-child(2),
+  .articles article:nth-child(3n + 2),
+  .galleryGrid button:nth-child(even) {
+    animation-delay: 45ms;
+  }
+  .articles article:nth-child(3n) {
+    animation-delay: 90ms;
+  }
+  .checked svg,
+  aside .active svg {
+    animation: tick 310ms var(--glide);
+  }
+  button[aria-label="Toggle theme"] svg {
+    animation: turn 360ms var(--glide);
+  }
+  .hero {
+    isolation: isolate;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: inherit;
+    pointer-events: none;
+    transition: scale 1.4s var(--glide);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    aside button:hover > svg:first-child {
+      translate: 3px 0;
+      rotate: -6deg;
+    }
+    .link:hover svg,
+    .profile:hover > svg {
+      translate: 3px 0;
+    }
+    header button:hover svg,
+    .arrows button:hover svg {
+      scale: 1.12;
+    }
+    .add:hover svg {
+      rotate: 90deg;
+    }
+    .composer button:last-child:hover svg {
+      translate: 2px -2px;
+    }
+    button:hover .avatar,
+    button.avatar:hover {
+      box-shadow: 0 0 0 3px var(--halo);
+    }
+    .hero:hover::before {
+      scale: 1.035;
+    }
+    .columns > .card:hover,
+    .articles article:hover,
+    .galleryGrid button:hover {
+      border-color: var(--halo);
+      box-shadow:
+        0 8px 26px #110c3012,
+        0 0 0 1px #968aff18;
+    }
+    .articles article > a > img {
+      transition: scale 650ms var(--glide);
+    }
+    .articles article:hover > a > img {
+      scale: 1.035;
+    }
+    :is(.primary, .outlined, .days button, .arrows button):enabled:hover {
+      translate: 0 -2px;
+      box-shadow: 0 4px 12px #110c301a;
+    }
+    .box:not(.checked):hover {
+      box-shadow: 0 0 0 4px var(--halo);
+    }
+  }
+}
