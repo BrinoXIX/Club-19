@@ -1,0 +1,11 @@
+create table public.profiles (id uuid primary key references auth.users(id) on delete cascade, display_name text not null check (char_length(display_name) between 1 and 80), role text not null default 'member' check(role in ('owner','member')), active boolean not null default true, created_at timestamptz not null default now());
+create unique index one_owner on public.profiles(role) where role='owner';
+alter table public.profiles enable row level security;
+revoke all on public.profiles from anon, authenticated;
+grant select on public.profiles to authenticated;
+grant all on public.profiles to service_role;
+create policy own_active_profile on public.profiles for select to authenticated using (id=(select auth.uid()) and active);
+create table public.invitations (id uuid primary key default gen_random_uuid(), email text not null, token_hash text unique not null, created_by uuid not null references public.profiles(id), expires_at timestamptz not null, redeemed_at timestamptz, revoked_at timestamptz, created_at timestamptz not null default now());
+alter table public.invitations enable row level security;
+revoke all on public.invitations from anon, authenticated;
+grant all on public.invitations to service_role;
