@@ -788,34 +788,80 @@ export default function App() {
           >
             {s.posts
               .filter((p) => p.room === current.id)
-              .map((p) => (
-                <div key={p.id}>
-                  <div className="messageHead">
-                    <Avatar db={db} person={peopleById.get(p.owner)} />
-                    <b>{name(p.owner)}</b>
-                    <small>{new Date(p.created).toLocaleString()}</small>
+              .map((p, index, posts) => {
+                const mine = p.owner === uid,
+                  at = new Date(p.created),
+                  previous = posts[index - 1],
+                  before = previous && new Date(previous.created);
+                const newDay =
+                  !before || before.toDateString() !== at.toDateString();
+                const grouped =
+                  !newDay &&
+                  previous.owner === p.owner &&
+                  at.getTime() - before.getTime() < 300000;
+                return (
+                  <div
+                    key={p.id}
+                    className={[
+                      "chatLine",
+                      mine ? "outgoing" : "incoming",
+                      grouped ? "continued" : "",
+                    ].join(" ")}
+                  >
+                    {newDay && (
+                      <div className="chatDate">
+                        {at.toDateString() === now.toDateString()
+                          ? "Today"
+                          : at.toLocaleDateString(undefined, {
+                              dateStyle: "medium",
+                            })}
+                      </div>
+                    )}
+                    <div className="chatGroup">
+                      {!mine && !grouped && (
+                        <Avatar db={db} person={peopleById.get(p.owner)} />
+                      )}
+                      <div className="chatBubble">
+                        {!mine && !grouped && <b>{name(p.owner)}</b>}
+                        {p.body && <span dir="auto">{p.body}</span>}
+                        {p.attachment && (
+                          <button
+                            onClick={() =>
+                              run(async () => {
+                                const { data, error } = await db!.storage
+                                  .from("club19")
+                                  .createSignedUrl(p.attachment, 60, {
+                                    download: true,
+                                  });
+                                if (error) throw error;
+                                location.assign(data.signedUrl);
+                              })
+                            }
+                          >
+                            <Paperclip />
+                            <span>{p.attachment.split("/").pop()}</span>
+                          </button>
+                        )}
+
+                        <time
+                          dateTime={p.created}
+                          title={at.toLocaleString()}
+                          aria-label={
+                            (mine ? "You" : name(p.owner)) +
+                            ", " +
+                            at.toLocaleString()
+                          }
+                        >
+                          {at.toLocaleTimeString(undefined, {
+                            hour: "numeric",
+                            minute: "2-digit",
+                          })}
+                        </time>
+                      </div>
+                    </div>
                   </div>
-                  <div>{p.body}</div>
-                  {p.attachment && (
-                    <button
-                      onClick={() =>
-                        run(async () => {
-                          const { data, error } = await db!.storage
-                            .from("club19")
-                            .createSignedUrl(p.attachment, 60, {
-                              download: true,
-                            });
-                          if (error) throw error;
-                          location.assign(data.signedUrl);
-                        })
-                      }
-                    >
-                      <Paperclip />
-                      {p.attachment.split("/").pop()}
-                    </button>
-                  )}
-                </div>
-              ))}
+                );
+              })}
           </div>
           <form
             key={current.id}

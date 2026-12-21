@@ -21,4 +21,5 @@ jobs:
           node change-test.mjs
           node mobile-test.mjs
           node personal-test.mjs
+          node chat-test.mjs
           node updates-test.mjs
