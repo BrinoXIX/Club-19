@@ -36,10 +36,6 @@ export default function AdminPanel({
   const stats = [
     ["Active members", active],
     ["Banned", s.people.length - active],
-    [
-      "Open invites",
-      s.passes.filter((p) => Date.parse(p.expires) > Date.now()).length,
-    ],
     ["Communities", new Set(s.rooms.map((r) => r.server).filter(Boolean)).size],
   ];
   return (
@@ -136,7 +132,7 @@ export default function AdminPanel({
                           confirm(
                             "Remove " +
                               p.name +
-                              " from CLUB 19? Friendships and private chat access will be removed. Messages remain. A new invitation will be required to rejoin.",
+                              " from CLUB 19? Friendships and private chat access will be removed. Messages remain. They can rejoin via the public link. Use Ban to block access.",
                           )
                         )
                           run(() => moderate(p.id, "remove"));

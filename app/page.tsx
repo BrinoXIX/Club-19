@@ -1,4 +1,5 @@
 "use client";
+import Reminders, { disconnectPush } from "./Reminders";
 import { Avatar } from "./photos";
 import dynamic from "next/dynamic";
 import { Updates, UpdateToast, useUpdates } from "./Updates";
@@ -160,7 +161,8 @@ export default function App() {
     resize();
     media.addEventListener("change", resize);
     const dispose = () => media.removeEventListener("change", resize);
-    signup(!!location.hash.slice(1));
+    if (new URLSearchParams(location.search).get("view") === "tasks")
+      go("Tasks");
     if (!db) {
       set(JSON.parse(localStorage.club || "null") || seed());
       user("local");
@@ -440,8 +442,9 @@ export default function App() {
       CLUB 19
     </div>
   );
-  const signout = () => {
+  const signout = async () => {
     call?.disconnect();
+    if (db) await disconnectPush(db).catch(() => {});
     db?.auth.signOut();
     navigate("Home");
   };
@@ -465,9 +468,6 @@ export default function App() {
             run(async () => {
               if (uid) {
                 const { error } = await db!.rpc("join_club", {
-                  pass:
-                    location.hash.slice(1) ||
-                    String(f.get("pass")).split("#").pop(),
                   nickname: f.get("name"),
                 });
                 if (error) throw error;
@@ -475,18 +475,6 @@ export default function App() {
                 await refresh(true);
                 navigate("Settings");
               } else {
-                if (register) {
-                  const pass =
-                    location.hash.slice(1) ||
-                    String(f.get("pass")).split("#").pop();
-                  const check = await db!.rpc("club_invited", {
-                    pass,
-                    address: email,
-                  });
-                  if (!check.data)
-                    throw Error("Use a valid invitation for this email.");
-                  history.replaceState(null, "", "/#" + pass);
-                }
                 const { error } = register
                   ? await db!.auth.signUp({
                       email,
@@ -498,7 +486,7 @@ export default function App() {
                 if (register) {
                   signup(false);
                   warn(
-                    "Confirm your email, then reopen the invitation and sign in.",
+                    "Confirm your email, then sign in and choose a display name.",
                   );
                 }
               }
@@ -512,19 +500,18 @@ export default function App() {
                 <p>Membership suspended</p>
               ) : uid ? (
                 <>
-                  <h2>Accept invitation</h2>
-                  <input required name="name" placeholder="Display name" />
-                  {!location.hash && (
-                    <input required name="pass" placeholder="Invitation link" />
-                  )}
+                  <h2>Choose your display name</h2>
+                  <input
+                    maxLength={64}
+                    required
+                    name="name"
+                    placeholder="Display name"
+                  />
                   <B disabled={busy}>Join CLUB 19</B>
                 </>
               ) : (
                 <>
                   <h2>{register ? "Create account" : "Welcome back"}</h2>
-                  {register && !location.hash && (
-                    <input required name="pass" placeholder="Invitation link" />
-                  )}
                   <input
                     required
                     name="email"
@@ -540,7 +527,7 @@ export default function App() {
                   />
                   <B disabled={busy}>{register ? "Register" : "Sign in"}</B>
                   <button type="button" onClick={() => signup(!register)}>
-                    {register ? "Sign in" : "Register with an invitation"}
+                    {register ? "Sign in" : "Register"}
                   </button>
                 </>
               )}
@@ -770,7 +757,7 @@ export default function App() {
           ) : (
             <p>
               {db
-                ? "Invite another member to start a conversation."
+                ? "Share the CLUB 19 link to start a conversation."
                 : "Connect Supabase to message other members."}
             </p>
           )
@@ -982,7 +969,6 @@ export default function App() {
           edit.id,
         );
       }
-      if (modal === "Invitation") await save("passes", { email: v.email });
       if (modal === "New conversation" || modal === "New channel") {
         const members = [uid, ...f.getAll("member")];
         if (!v.server && members.length < 2) throw Error("Choose a member");
@@ -1204,49 +1190,11 @@ export default function App() {
                 </B>
                 {channels(true)}
               </section>
-              {db && (
-                <section className="card stack">
-                  <h2>Invitations</h2>
-                  <B onClick={() => open("Invitation")}>Invite member</B>
-                  {s.passes.map((p) => (
-                    <div className="row" key={p.id}>
-                      <div className="identity">
-                        {p.email}
-                        <small>
-                          {Date.parse(p.expires) < Date.now()
-                            ? "Expired"
-                            : "Expires " +
-                              new Date(p.expires).toLocaleDateString()}
-                        </small>
-                      </div>
-                      <button
-                        disabled={Date.parse(p.expires) < Date.now()}
-                        onClick={() =>
-                          run(async () => {
-                            await navigator.clipboard.writeText(
-                              location.origin + "/#" + p.id,
-                            );
-                            warn("Invitation copied");
-                          })
-                        }
-                      >
-                        Copy link
-                      </button>
-                      <button
-                        onClick={() =>
-                          run(() => save("passes", {}, p.id, true))
-                        }
-                      >
-                        Revoke
-                      </button>
-                    </div>
-                  ))}
-                </section>
-              )}
             </>
           )}
           {page === "Settings" && (
             <>
+              {db && <Reminders db={db} />}
               <Profile
                 key={uid}
                 person={me}
@@ -1394,6 +1342,12 @@ export default function App() {
               </>
             ) : modal === "Notifications" ? (
               <>
+                {db && (
+                  <button type="button" onClick={() => navigate("Settings")}>
+                    <Bell />
+                    Task reminder settings
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => navigate("Updates Center")}
@@ -1444,14 +1398,7 @@ export default function App() {
               </>
             ) : (
               <>
-                {modal === "Invitation" ? (
-                  <input
-                    required
-                    name="email"
-                    type="email"
-                    placeholder="Member email"
-                  />
-                ) : modal.startsWith("New") ? (
+                {modal.startsWith("New") ? (
                   <>
                     <input required name="name" placeholder="Name" />
                     {modal === "New channel" ? (

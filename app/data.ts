@@ -4,7 +4,6 @@ export const tables = [
   "rooms",
   "posts",
   "friends",
-  "passes",
 ];
 export type Row = Record<string, any>;
 export type State = Record<string, Row[]>;
@@ -101,6 +100,5 @@ export function seed(): State {
     ],
     posts: [],
     friends: [],
-    passes: [],
   };
 }

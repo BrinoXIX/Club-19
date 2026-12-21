@@ -9,8 +9,9 @@ try {
   const p = await b.newPage();
   await p.goto(origin);
   await p.getByText("Welcome back").waitFor({ timeout: 6000 });
-  await p.getByText("Register with an invitation").click();
+  await p.getByText("Register").click();
   await p.getByText("Create account").waitFor();
+  assert.equal(await p.locator("input[name=pass]").count(),0);
   assert.equal(await p.locator(".hero").count(), 0);
   for (const method of ["GET", "POST"]) {
     const res = await fetch(origin + "/api?category=World", { method });

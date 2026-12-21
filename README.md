@@ -8,7 +8,7 @@ Run `npm ci` then `npm run dev`. Open http://localhost:3000. Without Supabase va
 
 ## 2. Enable membership
 
-The Club 19 Supabase project in .env.example already has both migrations. On a fresh Supabase project run schema.sql then profiles-gallery.sql once with the SQL editor and change the two public settings. Keep the private bucket and RLS enabled. Never put an elevated Supabase key in the client.
+The Club 19 Supabase project in .env.example already has all migrations. On a fresh Supabase project run schema.sql, profiles-gallery.sql and open-push.sql in order once with the SQL editor and change the two public settings. Keep the private bucket and RLS enabled. Never put an elevated Supabase key in the client.
 
 Copy .env.example to .env.local before building. Set Supabase Auth Site URL and allowed redirects to the app origins. Enable email/password signup and email confirmation. Set a strong password policy and configure production SMTP and rate limits.
 
@@ -21,7 +21,7 @@ where lower(email)=lower('replace@example.invalid') and email_confirmed_at is no
 returning id,name;
 ```
 
-Sign in, open Admin, invite an email, then copy the seven-day link and send it privately. The recipient registers, confirms email, reopens the invite, signs in and chooses a name. Raw Supabase Auth accounts have no workspace rights until redemption. The client checks the invitation before registration. To prevent even unused Auth identities, configure a Supabase Before User Created hook. Membership is enforced in Postgres regardless of client behavior.
+Anyone with the workspace URL may register, confirm their email and choose a display name. All members can read community channels. Direct messages and personal items remain restricted.
 
 ## 3. Connect services
 
@@ -51,10 +51,14 @@ On iPhone use Safari → Share → Add to Home Screen. On Android use Chrome →
 
 Open Settings to edit your profile and crop a member-visible avatar. Only the designated gallery owner can use the private gallery. Supabase RLS restricts access even for other workspace admins. Originals retain metadata and have a 25 MB limit each. Storage is not end-to-end encrypted.
 
-Ban suspends workspace access until lifted. An existing LiveKit connection may persist until disconnected. Remove requires a fresh invitation to rejoin and retains the authentication account, posts and stored files.
+Ban suspends workspace access until lifted. An existing LiveKit connection may persist until disconnected. Remove allows rejoining via the site and retains the authentication account, posts and stored files.
 
 Run privacy-test.sql in staging after assigning the gallery owner. Run gallery-test.mjs against an isolated test build on port 3195 configured with NEXT_PUBLIC_SUPABASE_URL=https://fixture.invalid and NEXT_PUBLIC_SUPABASE_KEY=example.
 
 ## Publishing updates
 
 Prepend a release to public/updates.json with a higher integer id, ISO date, kind, title and body before deploying. This feed is public. Visible workspaces check every five minutes and when the tab becomes visible. Read and dismissal state are stored per member in this browser.
+
+## Task notifications
+
+Generate one key pair using web-push generate-vapid-keys. Store VAPID_publicKey and VAPID_privateKey in the deployment environment. Keep the private key secret. For other deployments change the URL in open-push.sql and the VAPID contact URL in app/api/reminders/route.ts. Use HTTPS. Supabase Cron checks every quarter hour for due and overdue tasks during the chosen local hour. An acknowledged push suppresses further reminders that day. Reminders use the time zone recorded when enabled or saved. Signing out unsubscribes the device. Run reminders-test.sql in staging to exercise scheduling in a rolled-back transaction.
