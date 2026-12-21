@@ -1,5 +1,6 @@
 "use client";
 import Reminders, { disconnectPush } from "./Reminders";
+import { ChatPhoto, DraftPhoto, prepare, isPhoto } from "./ChatPhoto";
 import { Avatar } from "./photos";
 import dynamic from "next/dynamic";
 import { Updates, UpdateToast, useUpdates } from "./Updates";
@@ -91,7 +92,7 @@ export default function App() {
     [page, go] = useState("Home"),
     [modal, open] = useState(""),
     [edit, draft] = useState<Row>({}),
-    [dark, theme] = useState(false),
+    [dark, theme] = useState(true),
     [fold, toggle] = useState(false),
     [pic, slide] = useState(0),
     [now, tick] = useState(new Date()),
@@ -127,6 +128,12 @@ export default function App() {
       root.removeProperty("--dialog-top");
     };
   }, [modal]);
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", dark ? "#050806" : "#f7fbf8");
+  }, [dark]);
   const version = useRef(0),
     lastSync = useRef(0),
     pinned = useRef(true);
@@ -152,7 +159,7 @@ export default function App() {
   const items = (kind: string) => s.items.filter((i) => i.kind === kind);
   const headers = { Authorization: "Bearer " + token };
   useEffect(() => {
-    theme(localStorage.theme === "dark");
+    theme(localStorage.theme !== "light");
     const media = matchMedia("(max-width:799px)");
     function resize() {
       toggle(media.matches);
@@ -824,24 +831,31 @@ export default function App() {
                       <div className="chatBubble">
                         {!mine && !grouped && <b>{name(p.owner)}</b>}
                         {p.body && <span dir="auto">{p.body}</span>}
-                        {p.attachment && (
-                          <button
-                            onClick={() =>
-                              run(async () => {
-                                const { data, error } = await db!.storage
-                                  .from("club19")
-                                  .createSignedUrl(p.attachment, 60, {
-                                    download: true,
-                                  });
-                                if (error) throw error;
-                                location.assign(data.signedUrl);
-                              })
-                            }
-                          >
-                            <Paperclip />
-                            <span>{p.attachment.split("/").pop()}</span>
-                          </button>
-                        )}
+                        {p.attachment &&
+                          (isPhoto(p.attachment) ? (
+                            <ChatPhoto
+                              db={db}
+                              path={p.attachment}
+                              key={p.attachment}
+                            />
+                          ) : (
+                            <button
+                              onClick={() =>
+                                run(async () => {
+                                  const { data, error } = await db!.storage
+                                    .from("club19")
+                                    .createSignedUrl(p.attachment, 60, {
+                                      download: true,
+                                    });
+                                  if (error) throw error;
+                                  location.assign(data.signedUrl);
+                                })
+                              }
+                            >
+                              <Paperclip />
+                              <span>{p.attachment.split("/").pop()}</span>
+                            </button>
+                          ))}
 
                         <time
                           dateTime={p.created}
@@ -863,6 +877,19 @@ export default function App() {
                 );
               })}
           </div>
+          {file && attachmentRoom === current.id && (
+            <div className="pendingFile">
+              {isPhoto(file.name) ? <DraftPhoto file={file} /> : <Paperclip />}
+              <span>{file.name}</span>
+              <button
+                aria-label="Remove attachment"
+                onClick={() => attach(undefined)}
+                disabled={busy}
+              >
+                <X />
+              </button>
+            </div>
+          )}
           <form
             key={current.id}
             className="row composer"
@@ -870,7 +897,8 @@ export default function App() {
               e.preventDefault();
               const f = e.currentTarget,
                 body = String(new FormData(f).get("body")).trim();
-              if (!body && !file) return;
+              if (busy || (!body && !(file && attachmentRoom === current.id)))
+                return;
               run(async () => {
                 let attachment;
                 if (file && attachmentRoom === current.id) {
@@ -899,9 +927,21 @@ export default function App() {
                 <input
                   hidden
                   type="file"
+                  disabled={busy}
+                  aria-label="Attach photo or file"
                   onChange={(e) => {
-                    attach(e.target.files?.[0]);
-                    setAttachmentRoom(current.id);
+                    const selected = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!selected) return;
+                    attach(undefined);
+                    const input = e.target;
+                    run(async () => {
+                      const prepared = await prepare(selected);
+                      if (input.isConnected) {
+                        attach(prepared);
+                        setAttachmentRoom(current.id);
+                      }
+                    });
                   }}
                 />
               </label>
@@ -920,21 +960,6 @@ export default function App() {
               <Send />
             </B>
           </form>
-          {file && (
-            <button
-              className="fileChip"
-              onClick={() => {
-                attach(undefined);
-                const el = document.querySelector<HTMLInputElement>(
-                  ".composer input[type=file]",
-                );
-                if (el) el.value = "";
-              }}
-            >
-              <X />
-              {file.name}
-            </button>
-          )}
         </section>
       )}
     </div>

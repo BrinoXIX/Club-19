@@ -9,12 +9,14 @@ export function Photo({
   db,
   path,
   album = false,
+  chat = false,
   alt = "",
   fallback,
 }: {
   db: Client;
   path: string;
   album?: boolean;
+  chat?: boolean;
   alt?: string;
   fallback?: React.ReactNode;
 }) {
@@ -25,7 +27,7 @@ export function Photo({
     if (!db) return;
     set("");
     fail(false);
-    const bucket = album ? "club-gallery" : "club-avatars";
+    const bucket = chat ? "club19" : album ? "club-gallery" : "club-avatars";
     const id = bucket + "/" + path;
     let alive = true,
       link = "",
@@ -76,7 +78,7 @@ export function Photo({
       const held = cache.get(id);
       if (started && held && !--held.refs) cache.delete(id);
     };
-  }, [db, path, album]);
+  }, [db, path, album, chat]);
   const source = db ? src : path;
   return (
     <span className="photoFrame" ref={ref}>
