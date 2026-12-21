@@ -60,6 +60,7 @@ type Story = {
   source: string;
   logo: string;
   image: string;
+  originalImage?: string;
   published: number;
   breaking: boolean;
   coverage: number;
@@ -111,23 +112,43 @@ export function parseFeed(
     )
       continue;
     const body = row.description || row.summary || row.content || "";
-    const media = [
+    const html = String(row["content:encoded"] || body?.["#text"] || body);
+    const candidates = [
       row["media:content"],
       row["media:thumbnail"],
       row.enclosure,
+      row["media:group"]?.["media:content"],
       row["media:group"]?.["media:thumbnail"],
     ]
       .flat()
-      .find(
+      .filter(
         (x) =>
           x?.["@_url"] &&
-          !/audio|video/.test(x["@_type"] || x["@_medium"] || ""),
+          !/audio|video/i.test(x["@_type"] || x["@_medium"] || ""),
+      )
+      .map((x) => ({
+        url: safe(x["@_url"]),
+        width: Number(x["@_width"]) || 0,
+      }));
+    const srcset = html.match(/<img[^>]+srcset=["']([^"']+)/i)?.[1];
+    for (const part of srcset?.split(",") || []) {
+      const match = part.trim().match(/^(https:\/\/\S+)\s+(\d+)w$/);
+      if (match)
+        candidates.push({
+          url: safe(match[1].replaceAll("&amp;", "&")),
+          width: Number(match[2]),
+        });
+    }
+    const original =
+      candidates.filter((x) => x.url).sort((a, b) => b.width - a.width)[0]
+        ?.url ||
+      safe(
+        html.match(/<img[^>]+src=["']([^"']+)/i)?.[1]?.replaceAll("&amp;", "&"),
       );
-    const image = safe(
-      media?.["@_url"] ||
-        String(row["content:encoded"] || body?.["#text"] || body).match(
-          /<img[^>]+src=["']([^"']+)/i,
-        )?.[1],
+    // BBC syndicates only a tiny preview. Retain signed URLs from other publishers intact.
+    const image = original.replace(
+      /^(https:\/\/ichef\.bbci\.co\.uk\/(?:ace\/standard|news)\/)\d{2,3}\//,
+      (_, prefix) => prefix + "1024/",
     );
     const desc = plain(body).replace(/Continue reading.*$/i, "");
     results.push({
@@ -141,6 +162,7 @@ export function parseFeed(
           ? desc.slice(0, 207).replace(/\s+\S*$/, "") + "…"
           : desc,
       image,
+      originalImage: image !== original ? original : undefined,
       logo:
         "/publishers/" +
         domain +

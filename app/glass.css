@@ -1056,3 +1056,483 @@ progress::-moz-progress-bar {
     font-size: 23px;
   }
 }
+
+/* Keep the toolbar in the document flow, clear of the reading area. */
+.shell header {
+  position: relative;
+  top: auto;
+  z-index: 2;
+}
+.shell .content {
+  max-width: 1510px;
+  margin-inline: auto;
+}
+.shell header,
+.shell aside {
+  border-radius: 18px;
+}
+.shell aside {
+  scrollbar-width: thin;
+}
+.shell .content .card,
+.content .articles article {
+  border-radius: 19px;
+  box-shadow: 0 6px 24px #07132906;
+}
+.pageTitle {
+  padding-block: 5px;
+}
+.pageTitle > span {
+  background: var(--surface);
+  border: 1px solid var(--rim);
+}
+.pageTitle h1 {
+  font-weight: 590;
+  letter-spacing: -0.055em;
+}
+.dayPlan {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1.62fr) minmax(340px, 1fr);
+  grid-template-rows: auto 1fr;
+}
+.dayPlan .hero {
+  height: clamp(240px, 18vw, 292px);
+  padding-top: 32px;
+  border-radius: 20px;
+  background-position: center 56%;
+}
+.dayPlan .hero h1 {
+  font-size: clamp(32px, 3vw, 52px);
+}
+.dayPlan > .card {
+  grid-column: 1;
+}
+.agendaRail {
+  grid-column: 2;
+  grid-row: 1/3;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+.agendaRail .agenda {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 6px;
+}
+.agendaRail .agenda .heading {
+  margin-bottom: 3px;
+}
+.weekSwitch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 4px 0;
+}
+.weekSwitch button {
+  padding: 6px;
+  font-weight: 550;
+  font-size: 13px;
+  border-radius: 9px;
+}
+.weekSwitch button:hover {
+  background: var(--hover);
+}
+.agendaRail .days button:not(.chosen) {
+  background: transparent;
+}
+.agendaRail .days button:hover {
+  background: var(--hover);
+}
+.agendaRail .days button.chosen {
+  border-radius: 18px;
+}
+.agendaRail .emptyAgenda {
+  flex: 0 1 auto;
+  min-height: 115px;
+  margin: auto 0;
+  border: 0;
+}
+.agendaRail .recent > div + div {
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+.agendaRail .recent > div + div > button {
+  border-radius: 15px;
+  padding: 12px;
+}
+.dayPlan .task {
+  min-height: 49px;
+}
+.content .heading > svg {
+  background: transparent;
+  padding: 0;
+  width: 22px !important;
+  height: 22px !important;
+}
+.content .heading h2 {
+  font-weight: 610;
+}
+.content .link {
+  font-size: 12px;
+  font-weight: 550;
+}
+.content .news {
+  min-width: 0;
+}
+.briefing .heading {
+  margin-block: 6px 16px;
+}
+.news .articles {
+  gap: 18px;
+}
+.news .articles article {
+  padding-bottom: 14px;
+  contain-intrinsic-size: auto 290px;
+}
+.articles article > a > img {
+  height: auto;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+  background: var(--hover);
+}
+.articles article > a > img.smallSource {
+  object-fit: scale-down;
+  scale: 1;
+}
+.articles article > a:hover {
+  opacity: 1;
+}
+.articles article > a:hover h3 {
+  color: var(--accent);
+}
+.articles article h3 {
+  line-height: 1.38;
+  margin: 10px 18px 4px;
+}
+.articles article .byline {
+  font-size: 12px;
+}
+.articles article .byline time {
+  color: var(--muted);
+}
+.articles article > a > span {
+  border-radius: 20px;
+  background: #071425ad;
+  padding: 5px 11px;
+}
+.articles article > button {
+  background: #071425ad;
+  backdrop-filter: blur(14px);
+}
+.articles article > button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--contrast);
+}
+.fullNews .trendLinks a {
+  padding: 15px;
+  border-radius: 14px;
+  gap: 14px;
+}
+.fullNews .trendLinks b {
+  color: var(--accent);
+}
+.fullNews .trends {
+  border: none;
+  padding: 0;
+  margin: 24px 0;
+}
+.fullNews .articles p {
+  margin-top: 10px;
+}
+.fullNews > .row button {
+  border-radius: 22px;
+}
+.peoplePicker .modes button {
+  font-size: 13px;
+  padding: 11px 5px;
+  gap: 7px;
+}
+.peoplePicker .modes button svg {
+  width: 16px !important;
+}
+.peopleResults {
+  max-height: 35dvh;
+  overflow: auto;
+  display: grid;
+  gap: 5px;
+}
+.peopleResults button {
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--hover);
+  gap: 12px;
+}
+.peopleResults strong {
+  font-size: 15px;
+  font-weight: 550;
+  margin-right: auto;
+}
+.peopleResults i {
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+}
+.peopleResults button[aria-pressed="true"] {
+  background: var(--wash);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--halo);
+}
+.peoplePicker small {
+  font-size: 13px;
+}
+.conversation .roomChoice {
+  align-items: center;
+  padding: 12px 10px;
+  gap: 12px;
+}
+.conversation .roomChoice > span:not(.avatar) {
+  flex: 1;
+  font-weight: 590;
+  min-width: 0;
+}
+.conversation .roomChoice .avatar,
+.thread .heading .avatar {
+  width: 36px;
+  height: 36px;
+  flex: none;
+}
+.conversation .roomChoice[aria-pressed="true"] {
+  border-color: transparent;
+}
+.conversation .roomChoice small {
+  font-weight: 420;
+  margin-top: 5px;
+}
+.conversation .thread {
+  gap: 12px;
+}
+.conversation .thread .heading {
+  margin-bottom: 0;
+}
+@media (min-width: 961px) {
+  .news .articles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .briefing .articles:has(article:nth-child(3)) {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    grid-template-rows: 1fr 1fr;
+  }
+  .briefing .articles:has(article:nth-child(3)) article:first-child {
+    grid-row: span 2;
+  }
+  .briefing article:first-child h3 {
+    font-size: clamp(20px, 1.6vw, 26px);
+    letter-spacing: -0.04em;
+  }
+  .briefing .articles:has(article:nth-child(3)) article:not(:first-child) {
+    padding: 0;
+    contain-intrinsic-size: auto 165px;
+  }
+  .briefing .articles article:not(:first-child) > a {
+    display: grid;
+    grid-template-columns: 38% 1fr;
+    grid-template-rows: auto 1fr;
+    height: 100%;
+    align-items: start;
+  }
+  .briefing article:not(:first-child) > a > img {
+    grid-row: 1/3;
+    aspect-ratio: auto;
+    height: 100%;
+    min-height: 158px;
+    min-width: 0;
+  }
+  .briefing .articles article:not(:first-child) button {
+    left: 12px;
+    bottom: 12px;
+    top: auto;
+  }
+  .briefing article:not(:first-child) h3 {
+    font-size: 16px;
+    margin: 12px 16px 18px;
+  }
+  .briefing article:not(:first-child) .byline {
+    margin-inline: 16px;
+    flex-wrap: wrap;
+  }
+  .conversation {
+    grid-template-columns: minmax(230px, 28%) minmax(0, 1fr);
+    gap: 0;
+    border-radius: 20px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .content .conversation > .card {
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 18px;
+    background: transparent;
+  }
+  .content .conversation > .thread {
+    border-left: 1px solid var(--line);
+    background: var(--glass);
+  }
+  .conversation .messages {
+    height: clamp(300px, calc(100dvh - 410px), 850px);
+  }
+  .conversation > section:first-child > .stack {
+    max-height: calc(100dvh - 355px);
+    overflow: auto;
+  }
+  .conversation > section:first-child:last-child {
+    grid-column: 1/-1;
+  }
+}
+@media (max-height: 820px) and (min-width: 800px) {
+  .shell aside .logo {
+    min-height: 56px;
+  }
+  aside h4 {
+    margin: 12px 12px 8px;
+  }
+  .shell aside button {
+    padding-block: 9px;
+    margin-bottom: 1px;
+  }
+  .shell .profile {
+    margin-top: 8px;
+  }
+}
+@media (max-width: 1100px) {
+  .dayPlan {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+  }
+  .dayPlan > .card,
+  .agendaRail {
+    grid-area: auto;
+  }
+  .dayPlan .hero {
+    padding-top: 34px;
+  }
+}
+@media (max-width: 799px) {
+  .shell header {
+    border-radius: 0;
+  }
+  .dayPlan {
+    gap: 15px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dayPlan .hero {
+    height: 226px;
+    padding-top: 24px;
+  }
+  .dayPlan .hero h1 {
+    font-size: clamp(24px, 7vw, 36px);
+  }
+  .agendaRail .agenda {
+    gap: 3px;
+  }
+  .agendaRail .days {
+    margin-block: 0 8px;
+  }
+  .conversation .roomChoice .avatar {
+    width: 26px;
+    height: 26px;
+  }
+  .conversation .roomChoice {
+    padding: 8px;
+    gap: 6px;
+  }
+  .conversation .thread .heading {
+    gap: 8px;
+  }
+  .thread .heading h2 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .peoplePicker .modes button {
+    font-size: 12px;
+  }
+  .peoplePicker .modes {
+    grid-template-columns: 1.3fr 1fr;
+  }
+}
+.peoplePicker,
+.conversation > section:first-child > .stack {
+  align-self: stretch;
+  min-width: 0;
+}
+.peoplePicker .modes {
+  margin-bottom: 0;
+}
+.peoplePicker .peopleResults {
+  grid-template-columns: minmax(0, 1fr);
+}
+.peoplePicker .peopleResults strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.peoplePicker .peopleResults .avatar {
+  flex: none;
+}
+.peoplePicker .peopleResults button:hover {
+  opacity: 1;
+  box-shadow: inset 0 0 0 1px var(--halo);
+}
+.peoplePicker .peopleResults button:focus-visible {
+  outline-offset: -2px;
+}
+.peoplePicker > small {
+  text-align: center;
+}
+.conversation .roomChoice {
+  min-width: 0;
+}
+@media (min-width: 961px) {
+  .conversation > section:first-child > .stack .row {
+    width: 100%;
+    min-width: 0;
+  }
+  .conversation > section:first-child {
+    align-self: stretch;
+  }
+  .conversation .roomChoice > span:not(.avatar) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .conversation > .thread {
+    align-self: stretch;
+  }
+}
+@media (max-width: 799px) {
+  .conversation > section:first-child > .stack {
+    width: 100%;
+  }
+  .conversation .roomChoice > span:not(.avatar) {
+    max-width: 48vw;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .peoplePicker .modes button {
+    gap: 4px;
+    font-size: 11.5px;
+    padding-inline: 3px;
+  }
+  .peoplePicker {
+    gap: 12px;
+  }
+}

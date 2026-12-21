@@ -22,5 +22,6 @@ jobs:
           node mobile-test.mjs
           node personal-test.mjs
           node chat-test.mjs
+          node conversation-test.mjs
           node appearance-test.mjs
           node updates-test.mjs

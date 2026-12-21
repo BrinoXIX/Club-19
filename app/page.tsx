@@ -1,4 +1,5 @@
 "use client";
+import ConversationPicker from "./ConversationPicker";
 import Reminders, { disconnectPush } from "./Reminders";
 import { ChatPhoto, DraftPhoto, prepare, isPhoto } from "./ChatPhoto";
 import { Avatar } from "./photos";
@@ -369,7 +370,9 @@ export default function App() {
       if (t === "rooms" && !remove) choose(written.id);
       version.current++;
       set((prev) => changed(prev, t, written, remove));
-    } else
+    } else {
+      const newId = crypto.randomUUID();
+      if (t === "rooms" && !id) choose(newId);
       set((prev) => ({
         ...prev,
         [t]: id
@@ -380,12 +383,13 @@ export default function App() {
               ...prev[t],
               {
                 owner: uid,
-                id: crypto.randomUUID(),
+                id: newId,
                 created: new Date().toISOString(),
                 ...row,
               },
             ],
       }));
+    }
   }
   async function toggleTask(task: Row) {
     const data = { ...task.data, done: !task.data.done };
@@ -710,7 +714,7 @@ export default function App() {
   );
   const first = new Date(day.getFullYear(), day.getMonth(), 1);
   const schedule = (
-    <section className="card">
+    <section className="card agenda">
       {heading("Schedule", "Calendar", CalendarDays)}
       {!home && (
         <div className="row">
@@ -731,7 +735,21 @@ export default function App() {
         </div>
       )}
       {home ? (
-        days(7, shift(day, -day.getDay()))
+        <>
+          <div className="weekSwitch">
+            <button
+              aria-label="Previous week"
+              onClick={() => pick(shift(day, -7))}
+            >
+              <ChevronLeft />
+            </button>
+            <button onClick={() => pick(now)}>{month(day)}</button>
+            <button aria-label="Next week" onClick={() => pick(shift(day, 7))}>
+              <ChevronRight />
+            </button>
+          </div>
+          {days(7, shift(day, -day.getDay()))}
+        </>
       ) : (
         <>
           <div className="days">
@@ -813,6 +831,33 @@ export default function App() {
       throw e;
     }
   }
+  function peer(r: Row) {
+    if (!r.server && r.members?.length === 2)
+      return r.members.find((id: string) => id !== uid);
+  }
+  function roomTitle(r: Row) {
+    const id = peer(r);
+    return id ? name(id) : r.name;
+  }
+  function startChat(ids: string[], title?: string) {
+    run(async () => {
+      const existing =
+        ids.length === 1 && rooms.find((r) => peer(r) === ids[0]);
+      if (existing) choose(existing.id);
+      else
+        await save("rooms", {
+          name:
+            title ||
+            (ids.length === 1
+              ? "Direct message"
+              : [uid, ...ids].map(name).join(", ")),
+          server: null,
+          voice: false,
+          members: [uid, ...ids],
+        });
+      open("");
+    });
+  }
   const lastPost = new Map<string, Row>();
   if (chatPage) for (const post of s.posts) lastPost.set(post.room, post);
   function channels(admin = false) {
@@ -828,10 +873,18 @@ export default function App() {
                 choose(r.id);
               }}
             >
-              {r.voice ? <Volume2 /> : r.server ? <Hash /> : <MessageCircle />}
+              {peer(r) ? (
+                <Avatar db={db} person={peopleById.get(peer(r))} />
+              ) : r.voice ? (
+                <Volume2 />
+              ) : r.server ? (
+                <Hash />
+              ) : (
+                <Users />
+              )}
               <span>
                 {r.server && r.server + " / "}
-                {r.name}
+                {roomTitle(r)}
                 {!admin && lastPost.has(r.id) && (
                   <small>
                     {lastPost.get(r.id)?.body?.slice(0, 90) || "Attachment"}
@@ -876,7 +929,10 @@ export default function App() {
       {current && (
         <section className="card stack thread">
           <div className="heading">
-            <h2>{current.name}</h2>
+            {peer(current) && (
+              <Avatar db={db} person={peopleById.get(peer(current))} />
+            )}
+            <h2>{roomTitle(current)}</h2>
             {db && !call && (
               <B disabled={busy} onClick={() => run(join)}>
                 <Phone />
@@ -895,7 +951,7 @@ export default function App() {
           >
             {!lastPost.has(current.id) && (
               <p className="emptyThread">
-                Start the conversation in {current.name}.
+                Start the conversation in {roomTitle(current)}.
               </p>
             )}
             {s.posts
@@ -1144,7 +1200,7 @@ export default function App() {
           edit.id,
         );
       }
-      if (modal === "New conversation" || modal === "New channel") {
+      if (modal === "New channel") {
         const members = [uid, ...f.getAll("member")];
         if (!v.server && members.length < 2) throw Error("Choose a member");
         await save("rooms", {
@@ -1226,7 +1282,7 @@ export default function App() {
             <PanelLeft />
           </button>
           <i />
-          <span className="pageLabel">{home ? "Dashboard" : page}</span>
+          <span className="pageLabel">{home ? "Dashboard" : "Workspace"}</span>
           <button
             aria-label="Search"
             className="search"
@@ -1261,105 +1317,115 @@ export default function App() {
         <div className="content">
           {home ? (
             <>
-              <section
-                className="hero"
-                style={{
-                  backgroundImage:
-                    "linear-gradient(100deg,#03101dd4,transparent 86%),linear-gradient(0deg,#03111c77,transparent 70%),url(/" +
-                    photos[pic][0] +
-                    (mobile ? "-sm.webp)" : ".webp)"),
-                }}
-              >
-                <div>
-                  <div className="date">
-                    <CalendarDays />
-                    {headingDate}
+              <div className="dayPlan">
+                <section
+                  className="hero"
+                  style={{
+                    backgroundImage:
+                      "linear-gradient(100deg,#03101dd4,transparent 86%),linear-gradient(0deg,#03111c77,transparent 70%),url(/" +
+                      photos[pic][0] +
+                      (mobile ? "-sm.webp)" : ".webp)"),
+                  }}
+                >
+                  <div>
+                    <div className="date">
+                      <CalendarDays />
+                      {headingDate}
+                    </div>
+                    <h1>
+                      Good{" "}
+                      {now.getHours() < 12
+                        ? "Morning"
+                        : now.getHours() < 18
+                          ? "Afternoon"
+                          : "Evening"}
+                      , <em>{me.name.split(" ")[0]}</em>
+                    </h1>
+                    <div className="quickCreate">
+                      <button onClick={() => change("Tasks")}>
+                        <ListPlus />
+                        New task
+                      </button>
+                      <button onClick={() => change("Notes")}>
+                        <PenLine />
+                        New note
+                      </button>
+                      <button onClick={() => change("Calendar")}>
+                        <CalendarPlus />
+                        Event
+                      </button>
+                    </div>
                   </div>
-                  <h1>
-                    Good{" "}
-                    {now.getHours() < 12
-                      ? "Morning"
-                      : now.getHours() < 18
-                        ? "Afternoon"
-                        : "Evening"}
-                    , <em>{me.name.split(" ")[0]}</em>
-                  </h1>
-                  <div className="quickCreate">
-                    <button onClick={() => change("Tasks")}>
-                      <ListPlus />
-                      New task
-                    </button>
-                    <button onClick={() => change("Notes")}>
-                      <PenLine />
-                      New note
-                    </button>
-                    <button onClick={() => change("Calendar")}>
-                      <CalendarPlus />
-                      Event
-                    </button>
+                  <div className="location">
+                    <MapPin />
+                    {photos[pic][1]}
                   </div>
-                </div>
-                <div className="location">
-                  <MapPin />
-                  {photos[pic][1]}
-                </div>
-                <div className="arrows">
-                  <div className="sceneSteps">
-                    {photos.map(([id, location], index) => (
+                  <div className="arrows">
+                    <div className="sceneSteps">
+                      {photos.map(([id, location], index) => (
+                        <button
+                          key={id}
+                          aria-label={"Show " + location}
+                          aria-pressed={pic === index}
+                          onClick={() => slide(index)}
+                        />
+                      ))}
+                    </div>
+                    {[ChevronLeft, ChevronRight].map((I, i) => (
                       <button
-                        key={id}
-                        aria-label={"Show " + location}
-                        aria-pressed={pic === index}
-                        onClick={() => slide(index)}
-                      />
+                        key={i}
+                        aria-label={i ? "Next photo" : "Previous photo"}
+                        onClick={() => slide((pic + (i ? 1 : 3)) % 4)}
+                      >
+                        <I />
+                      </button>
                     ))}
                   </div>
-                  {[ChevronLeft, ChevronRight].map((I, i) => (
-                    <button
-                      key={i}
-                      aria-label={i ? "Next photo" : "Previous photo"}
-                      onClick={() => slide((pic + (i ? 1 : 3)) % 4)}
-                    >
-                      <I />
-                    </button>
-                  ))}
-                </div>
-              </section>
-              <div className="columns">
-                {taskCard}
-                {schedule}
-              </div>
-              {items("Notes").length > 0 && (
-                <section className="recent">
-                  <div className="heading">
-                    <FileText />
-                    <h2>Recent notes</h2>
-                    <button className="link" onClick={() => navigate("Notes")}>
-                      View all <ChevronRight />
-                    </button>
-                  </div>
-                  <div>
-                    {items("Notes")
-                      .slice()
-                      .sort((a, b) =>
-                        String(b.created || "").localeCompare(a.created || ""),
-                      )
-                      .slice(0, 3)
-                      .map((n) => (
-                        <button key={n.id} onClick={() => change("Notes", n)}>
-                          <span>
-                            <FileText />
-                          </span>
-                          <div>
-                            <strong>{n.data.title}</strong>
-                            <small>{n.data.folder || "Personal"}</small>
-                          </div>
-                          <ArrowUpRight />
-                        </button>
-                      ))}
-                  </div>
                 </section>
-              )}
+                {taskCard}
+                <div className="agendaRail">
+                  {schedule}
+                  {items("Notes").length > 0 && (
+                    <section className="recent">
+                      <div className="heading">
+                        <FileText />
+                        <h2>Recent notes</h2>
+                        <button
+                          className="link"
+                          onClick={() => navigate("Notes")}
+                        >
+                          View all <ChevronRight />
+                        </button>
+                      </div>
+                      <div>
+                        {items("Notes")
+                          .slice()
+                          .sort((a, b) =>
+                            String(b.created || "").localeCompare(
+                              a.created || "",
+                            ),
+                          )
+                          .slice(0, 3)
+                          .map((n) => (
+                            <button
+                              key={n.id}
+                              onClick={() => change("Notes", n)}
+                            >
+                              <span>
+                                <FileText />
+                              </span>
+                              <div>
+                                <strong>{n.data.title}</strong>
+                                <small>{n.data.folder || "Personal"}</small>
+                              </div>
+                              <ArrowUpRight />
+                            </button>
+                          ))}
+                      </div>
+                    </section>
+                  )}
+                </div>
+              </div>
               {newsroom}
             </>
           ) : (
@@ -1544,7 +1610,8 @@ export default function App() {
             className="card stack"
             onSubmit={(e) => {
               e.preventDefault();
-              submit(new FormData(e.currentTarget));
+              if (modal !== "New conversation")
+                submit(new FormData(e.currentTarget));
             }}
           >
             <div className="heading">
@@ -1564,7 +1631,14 @@ export default function App() {
                 <X />
               </button>
             </div>
-            {modal === "Appearance" ? (
+            {modal === "New conversation" ? (
+              <ConversationPicker
+                db={db}
+                people={s.people.filter((p) => p.id !== uid && p.active)}
+                busy={busy}
+                start={startChat}
+              />
+            ) : modal === "Appearance" ? (
               appearance
             ) : modal === "Search" ? (
               <>
@@ -1666,36 +1740,23 @@ export default function App() {
               </>
             ) : (
               <>
-                {modal.startsWith("New") ? (
+                {modal === "New channel" ? (
                   <>
-                    <input required name="name" placeholder="Name" />
-                    {modal === "New channel" ? (
-                      <>
-                        <input
-                          required
-                          name="server"
-                          placeholder="Community name"
-                          list="servers"
-                        />
-                        <datalist id="servers">
-                          {s.rooms.map((r) => (
-                            <option key={r.id}>{r.server}</option>
-                          ))}
-                        </datalist>
-                        <label>
-                          <input name="voice" type="checkbox" /> Voice room
-                        </label>
-                      </>
-                    ) : (
-                      s.people
-                        .filter((p) => p.id !== uid && p.active)
-                        .map((p) => (
-                          <label key={p.id}>
-                            <input name="member" type="checkbox" value={p.id} />{" "}
-                            {p.name}
-                          </label>
-                        ))
-                    )}
+                    <input required name="name" placeholder="Channel name" />
+                    <input
+                      required
+                      name="server"
+                      placeholder="Community name"
+                      list="servers"
+                    />
+                    <datalist id="servers">
+                      {s.rooms.map((r) => (
+                        <option key={r.id}>{r.server}</option>
+                      ))}
+                    </datalist>
+                    <label>
+                      <input name="voice" type="checkbox" /> Voice room
+                    </label>
                   </>
                 ) : (
                   <>

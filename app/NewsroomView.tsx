@@ -145,7 +145,9 @@ export default function NewsroomView({
       : filter === "All"
         ? news
         : filter === "Saved"
-          ? bookmarks.map((i) => i.data)
+          ? bookmarks.map(
+              (i) => news.find((n) => n.link === i.data.link) || i.data,
+            )
           : news.filter((n) => n.category === filter);
   const trending = [...list]
     .filter((n) => n.published && now.getTime() - n.published < 86400000)
@@ -163,7 +165,7 @@ export default function NewsroomView({
       : list;
   const visible = ordered.slice(0, home ? 3 : limit);
   return (
-    <section className="news">
+    <section className={home ? "news briefing" : "news fullNews"}>
       <div className="heading">
         <Newspaper />
         <h2>{home ? "Newsroom" : "Latest headlines"}</h2>
@@ -331,16 +333,24 @@ export default function NewsroomView({
                 {(n.image || cover) && (
                   <img
                     loading="lazy"
+                    decoding="async"
+                    onLoad={(e) => {
+                      const el = e.currentTarget;
+                      el.classList.toggle(
+                        "smallSource",
+                        el.naturalWidth < 480 || el.naturalHeight < 240,
+                      );
+                    }}
                     referrerPolicy="no-referrer"
                     src={n.image || cover}
                     alt=""
                     onError={(e) => {
-                      if (
-                        cover &&
-                        e.currentTarget.getAttribute("src") !== cover
-                      )
-                        e.currentTarget.src = cover;
-                      else e.currentTarget.hidden = true;
+                      const el = e.currentTarget;
+                      if (n.originalImage && el.getAttribute("src") === n.image)
+                        el.src = n.originalImage;
+                      else if (cover && el.getAttribute("src") !== cover)
+                        el.src = cover;
+                      else el.hidden = true;
                     }}
                   />
                 )}
