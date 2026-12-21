@@ -3,6 +3,7 @@ self.addEventListener("push", (e) =>
     self.registration.showNotification("CLUB 19 · Task reminder", {
       body: "You have unfinished tasks due today or earlier. Tap to review them.",
       tag: "club-tasks",
+      renotify: true,
       icon: "/club-192.png",
     }),
   ),

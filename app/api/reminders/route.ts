@@ -36,7 +36,7 @@ export async function POST(req: Request) {
           )
             throw Error();
           await push.sendNotification(sub, "tasks", {
-            TTL: 3600,
+            TTL: 1100,
             timeout: 8000,
           });
         } catch (e) {

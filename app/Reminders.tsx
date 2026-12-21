@@ -20,8 +20,7 @@ export async function disconnectPush(db: SupabaseClient) {
   }
 }
 export default function Reminders({ db }: { db: SupabaseClient }) {
-  const [hour, setHour] = useState(9),
-    [saved, save] = useState<number | null>(null),
+  const [enabled, save] = useState(false),
     [busy, wait] = useState(true),
     [msg, say] = useState("");
   const supported =
@@ -35,10 +34,7 @@ export default function Reminders({ db }: { db: SupabaseClient }) {
       const sub = await reg?.pushManager.getSubscription();
       if (sub) {
         const hr = await device(db, sub, -2);
-        if (hr != null) {
-          save(hr);
-          setHour(hr);
-        }
+        save(hr != null);
       }
     }
     check()
@@ -51,7 +47,7 @@ export default function Reminders({ db }: { db: SupabaseClient }) {
     try {
       if (off) {
         await disconnectPush(db);
-        save(null);
+        save(false);
         return;
       }
       if ((await Notification.requestPermission()) !== "granted") {
@@ -63,7 +59,7 @@ export default function Reminders({ db }: { db: SupabaseClient }) {
       const { key } = await (await fetch("/api/reminders")).json();
       if (!key) throw Error();
       let sub = await reg.pushManager.getSubscription();
-      if (sub && saved === null) {
+      if (sub && !enabled) {
         await sub.unsubscribe();
         sub = null;
       }
@@ -71,9 +67,10 @@ export default function Reminders({ db }: { db: SupabaseClient }) {
         userVisibleOnly: true,
         applicationServerKey: key,
       });
-      await device(db, sub, hour);
-      save(hour);
-      say("Schedule saved for this device.");
+      // Zero registers this device using the existing subscription RPC.
+      await device(db, sub, 0);
+      save(true);
+      say("Reminders enabled on this device.");
     } catch {
       say(
         "Could not change reminders. Check your connection and notification permissions, then try again.",
@@ -86,42 +83,23 @@ export default function Reminders({ db }: { db: SupabaseClient }) {
     <section className="card stack">
       <h2>Task reminders</h2>
       <p>
-        One daily reminder for unfinished tasks due today or earlier. On iPhone
-        or iPad, add CLUB 19 to your Home Screen and open it there first.
+        Get a reminder every 20 minutes, including overnight, while tasks are
+        due today or overdue. On iPhone or iPad, add CLUB 19 to your Home Screen
+        and open it there first.
       </p>
       {!supported ? (
         <p>Push notifications are unavailable in this browser.</p>
       ) : (
         <>
-          <label>
-            Daily time · {Intl.DateTimeFormat().resolvedOptions().timeZone}
-            <select
-              className="block w-full mt-2"
-              value={hour}
-              onChange={(e) => {
-                setHour(+e.target.value);
-                say("");
-              }}
+          {!enabled ? (
+            <button
+              className="primary"
+              disabled={busy}
+              onClick={() => change()}
             >
-              {Array.from({ length: 24 }, (_, i) => (
-                <option key={i} value={i}>
-                  {String(i).padStart(2, "0")}:00
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            className="primary"
-            disabled={busy || saved === hour}
-            onClick={() => change()}
-          >
-            {saved === null
-              ? "Enable notifications"
-              : saved === hour
-                ? "Reminders on"
-                : "Save reminder time"}
-          </button>
-          {saved !== null && (
+              Enable notifications
+            </button>
+          ) : (
             <button
               className="outlined"
               disabled={busy}

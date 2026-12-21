@@ -8,7 +8,7 @@ Run `npm ci` then `npm run dev`. Open http://localhost:3000. Without Supabase va
 
 ## 2. Enable membership
 
-The Club 19 Supabase project in .env.example already has all migrations. On a fresh Supabase project run schema.sql, profiles-gallery.sql and open-push.sql in order once with the SQL editor and change the two public settings. Keep the private bucket and RLS enabled. Never put an elevated Supabase key in the client.
+The Club 19 Supabase project in .env.example already has all migrations. On a fresh Supabase project run schema.sql, profiles-gallery.sql open-push.sql and twenty-minute.sql in order once with the SQL editor and change the two public settings. Keep the private bucket and RLS enabled. Never put an elevated Supabase key in the client.
 
 Copy .env.example to .env.local before building. Set Supabase Auth Site URL and allowed redirects to the app origins. Enable email/password signup and email confirmation. Set a strong password policy and configure production SMTP and rate limits.
 
@@ -61,4 +61,4 @@ Prepend a release to public/updates.json with a higher integer id, ISO date, kin
 
 ## Task notifications
 
-Generate one key pair using web-push generate-vapid-keys. Store VAPID_publicKey and VAPID_privateKey in the deployment environment. Keep the private key secret. For other deployments change the URL in open-push.sql and the VAPID contact URL in app/api/reminders/route.ts. Use HTTPS. Supabase Cron checks every quarter hour for due and overdue tasks during the chosen local hour. An acknowledged push suppresses further reminders that day. Reminders use the time zone recorded when enabled or saved. Signing out unsubscribes the device. Run reminders-test.sql in staging to exercise scheduling in a rolled-back transaction.
+Generate one key pair using web-push generate-vapid-keys. Store VAPID_publicKey and VAPID_privateKey in the deployment environment. Keep the private key secret. For other deployments change the URL in open-push.sql and twenty-minute.sql and the VAPID contact URL in app/api/reminders/route.ts. Use HTTPS. Supabase Cron checks at minutes 00, 20 and 40 of each hour for due and overdue tasks. Reminders use the time zone recorded when enabled or saved. Signing out unsubscribes the device. Run reminders-test.sql in staging to exercise scheduling in a rolled-back transaction.

@@ -3,7 +3,7 @@ insert into auth.users(id,email,email_confirmed_at) values('00000000-1111-4111-8
 set local request.jwt.claim.sub='00000000-1111-4111-8111-000000000009';
 set local role authenticated;
 select public.join_club('Trial');
-select public.club_device('{"endpoint":"https://example.invalid/test","keys":{"auth":"dummy","p256dh":"dummy"}}','UTC',extract(hour from now() at time zone 'UTC')::int);
+select public.club_device('{"endpoint":"https://example.invalid/test","keys":{"auth":"dummy","p256dh":"dummy"}}','UTC',(extract(hour from now() at time zone 'UTC')::int+2)%24);
 insert into public.club_items(kind,data) values ('Tasks','{"done":true,"date":"2000-01-01"}'),('Tasks','{"date":"3000-01-01"}');
 reset role;
 do $$
@@ -24,6 +24,13 @@ begin
  perform public.finish_reminder(a,false);
  perform club_private.dispatch();
  if exists(select from club_private.devices where member=auth.uid() and ticket is not null) then raise exception 'duplicate';end if;
+ update club_private.devices set attempted=now()-interval '20 minutes' where member=auth.uid();
+ perform club_private.dispatch();
+ if not exists(select from club_private.devices where member=auth.uid() and ticket is not null) then raise exception 'repeat missing';end if;
+ update public.club_items set data=data||'{"done":true}' where owner=auth.uid();
+ update club_private.devices set ticket=null,attempted=now()-interval '20 minutes' where member=auth.uid();
+ perform club_private.dispatch();
+ if exists(select from club_private.devices where member=auth.uid() and ticket is not null) then raise exception 'completed';end if;
 end $$;
 select jobname,active,schedule from cron.job where jobname='club-task-reminders';
 rollback;

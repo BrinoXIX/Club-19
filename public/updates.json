@@ -1,4 +1,5 @@
 [
+  {"id":7,"date":"2026-12-21","kind":"Improved","title":"Task reminders every 20 minutes","body":"Devices with reminders enabled now get one notification every 20 minutes while tasks are due today or overdue, including overnight. Turn reminders on or off in Settings."},
   {"id":6,"date":"2026-12-21","kind":"Improved","title":"Two-sided conversations","body":"Your messages appear on the right and replies on the left. Grouped bubbles, short timestamps and date dividers make chats easier to scan."},
   {"id":5,"date":"2026-12-21","kind":"New","title":"Open registration and task reminders","body":"Share the CLUB 19 link to welcome new members. Open Settings to enable a daily notification for unfinished tasks on this device."},
   {"id":4,"date":"2026-12-20","kind":"New","title":"Meet the Updates Center","body":"Catch up on new features and fixes from the sidebar or the bell. A floating notice will let you know when something new lands."},
