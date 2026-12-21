@@ -76,7 +76,7 @@ try {
   const bounds = await input.boundingBox();
   assert(bounds.y >= 118 && bounds.y + bounds.height <= 533);
   await tap("Send message");
-  await p.getByText("Testing keyboard", { exact: true }).waitFor();
+  await p.locator(".messages").getByText("Testing keyboard", { exact: true }).waitFor();
   await input.blur();
   await p.waitForSelector("html:not(.typingChat)");
   console.log(

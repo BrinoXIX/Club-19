@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
-    background_color: "#050806",
-    theme_color: "#050806",
+    background_color: "#080f13",
+    theme_color: "#080f13",
     icons: [192, 512].flatMap((size) =>
       ["any", "maskable"].map((purpose) => ({
         src: "/club-" + size + ".png",

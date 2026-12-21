@@ -47,7 +47,7 @@ try {
   await click("Communities");
   await p.fill("[name=body]", "Hi there");
   await p.press("[name=body]", "Enter");
-  await p.getByText("Hi there").waitFor();
+  await p.locator(".messages").getByText("Hi there").waitFor();
   for (const label of ["Friends", "Messages", "Settings"]) await click(label);
   await p.fill("[name=name]", "Jamie");
   await click("Save profile");

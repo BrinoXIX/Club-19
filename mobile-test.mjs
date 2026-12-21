@@ -60,7 +60,7 @@ try {
     }
     await p.fill("[name=body]", "Mobile message");
     await tap("Send message");
-    await p.getByText("Mobile message", { exact: true }).waitFor();
+    await p.locator(".messages").getByText("Mobile message", { exact: true }).waitFor();
     await tap("Messages");
     await tap("Newsroom");
     await tap("News preferences");

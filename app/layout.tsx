@@ -1,10 +1,11 @@
 import "@fontsource-variable/inter";
 import "./style.css";
+import "./glass.css";
 export const viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#050806",
+  themeColor: "#080f13",
   interactiveWidget: "resizes-content" as const,
 };
 export const metadata = {

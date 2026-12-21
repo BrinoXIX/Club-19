@@ -4,7 +4,16 @@ import { ChatPhoto, DraftPhoto, prepare, isPhoto } from "./ChatPhoto";
 import { Avatar } from "./photos";
 import dynamic from "next/dynamic";
 import { Updates, UpdateToast, useUpdates } from "./Updates";
-import { Images, Sparkles } from "lucide-react";
+import { Appearance, colors, palettes, type Palette } from "./Appearance";
+import {
+  Images,
+  Sparkles,
+  Palette as Paint,
+  ArrowUpRight,
+  CalendarPlus,
+  ListPlus,
+  PenLine,
+} from "lucide-react";
 import { useChatViewport } from "./useChatViewport";
 import { changed } from "./changes";
 import NewsroomView from "./NewsroomView";
@@ -92,7 +101,8 @@ export default function App() {
     [page, go] = useState("Home"),
     [modal, open] = useState(""),
     [edit, draft] = useState<Row>({}),
-    [dark, theme] = useState(true),
+    [dark, setDark] = useState(true),
+    [tone, setTone] = useState<Palette>("Aurora"),
     [fold, toggle] = useState(false),
     [pic, slide] = useState(0),
     [now, tick] = useState(new Date()),
@@ -103,6 +113,7 @@ export default function App() {
     [register, signup] = useState(false),
     [room, choose] = useState(""),
     [folder, group] = useState("All"),
+    [taskFilter, filterTasks] = useState("All"),
     [call, connect] = useState<any>(),
     [muted, mute] = useState(false),
     [file, attach] = useState<File>(),
@@ -132,8 +143,8 @@ export default function App() {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", dark ? "#050806" : "#f7fbf8");
-  }, [dark]);
+      ?.setAttribute("content", dark ? palettes[tone][3] : "#f7f9fc");
+  }, [dark, tone]);
   const version = useRef(0),
     lastSync = useRef(0),
     pinned = useRef(true);
@@ -159,7 +170,9 @@ export default function App() {
   const items = (kind: string) => s.items.filter((i) => i.kind === kind);
   const headers = { Authorization: "Bearer " + token };
   useEffect(() => {
-    theme(localStorage.theme !== "light");
+    setDark(localStorage.theme !== "light");
+    if (Object.hasOwn(palettes, localStorage.clubPalette))
+      setTone(localStorage.clubPalette);
     const media = matchMedia("(max-width:799px)");
     function resize() {
       toggle(media.matches);
@@ -385,6 +398,7 @@ export default function App() {
     }
   }
   function navigate(p: string) {
+    filterTasks("All");
     go(p);
     open("");
     choose("");
@@ -441,6 +455,21 @@ export default function App() {
           : "Member restored",
     );
   }
+  function theme(d: boolean) {
+    setDark(d);
+    localStorage.theme = d ? "dark" : "light";
+  }
+  const appearance = (
+    <Appearance
+      tone={tone}
+      dark={dark}
+      theme={theme}
+      choose={(k) => {
+        setTone(k);
+        localStorage.clubPalette = k;
+      }}
+    />
+  );
   const logo = (
     <div className="logo">
       <svg viewBox="0 0 38 32" width="36" fill="currentColor">
@@ -462,7 +491,7 @@ export default function App() {
   );
   if (!ready || !me?.active)
     return (
-      <main className={dark ? "gate dark" : "gate"}>
+      <main style={colors(tone, dark)} className={dark ? "gate dark" : "gate"}>
         {notice}
 
         <form
@@ -518,7 +547,14 @@ export default function App() {
                 </>
               ) : (
                 <>
-                  <h2>{register ? "Create account" : "Welcome back"}</h2>
+                  <div className="gateIntro">
+                    <h2>{register ? "Create account" : "Welcome back"}</h2>
+                    <p>
+                      {register
+                        ? "Use your email to join CLUB 19."
+                        : "Sign in to your workspace."}
+                    </p>
+                  </div>
                   <input
                     required
                     name="email"
@@ -568,6 +604,18 @@ export default function App() {
       </div>
     );
   }
+  const doneCount = tasks.filter((i) => i.data.done).length;
+  const taskViews: Record<string, Row[]> = {
+    All: tasks,
+    Pending: tasks.filter((t) => !t.data.done),
+    Overdue: tasks.filter((t) => !t.data.done && t.data.date < today),
+    Completed: tasks.filter((t) => t.data.done),
+  };
+  const listed = home
+    ? tasks.slice(0, 4)
+    : page === "Tasks"
+      ? taskViews[taskFilter]
+      : tasks;
   const taskCard = (
     <section className="card">
       {heading(
@@ -575,7 +623,33 @@ export default function App() {
         "Tasks",
         SquareCheckBig,
       )}
-      {(home ? tasks.slice(0, 4) : tasks).map((i) => (
+      {tasks.length > 0 && (
+        <div className="completion">
+          <progress
+            value={doneCount}
+            max={tasks.length}
+            aria-label="Completed tasks"
+          />
+          <small>
+            {doneCount} of {tasks.length} done
+          </small>
+        </div>
+      )}
+      {page === "Tasks" && (
+        <div className="filters">
+          {Object.entries(taskViews).map(([label, rows]) => (
+            <button
+              key={label}
+              aria-pressed={taskFilter === label}
+              onClick={() => filterTasks(label)}
+            >
+              {label}
+              <small>{rows.length}</small>
+            </button>
+          ))}
+        </div>
+      )}
+      {listed.map((i) => (
         <div className="row task" key={i.id}>
           <button
             aria-label="Toggle task"
@@ -593,7 +667,9 @@ export default function App() {
           <span className={"tag " + i.data.tag}>{i.data.tag}</span>
         </div>
       ))}
-      {!tasks.length && <p>No tasks scheduled.</p>}
+      {!listed.length && (
+        <p>{tasks.length ? "No tasks in this view." : "No tasks scheduled."}</p>
+      )}
       <button className="sub" onClick={() => change("Tasks")}>
         <Plus />
         Add task
@@ -677,7 +753,21 @@ export default function App() {
           <small>{clock(i.data.end)}</small>
         </button>
       ))}
-      {!events.length && <p>No events scheduled.</p>}
+      {!events.length && (
+        <button className="emptyAgenda" onClick={() => change("Calendar")}>
+          <CalendarPlus />
+          <span>
+            No events scheduled
+            <small>
+              Add an event for{" "}
+              {day.toLocaleDateString(undefined, {
+                month: "short",
+                day: "numeric",
+              })}
+            </small>
+          </span>
+        </button>
+      )}
     </section>
   );
   const newsroom = me?.active ? (
@@ -723,21 +813,31 @@ export default function App() {
       throw e;
     }
   }
+  const lastPost = new Map<string, Row>();
+  if (chatPage) for (const post of s.posts) lastPost.set(post.room, post);
   function channels(admin = false) {
     return (
       <div className="stack">
         {(admin ? s.rooms.filter((r) => r.server) : rooms).map((r) => (
           <div className="row" key={r.id}>
             <button
-              className={current?.id === r.id ? "font-bold" : ""}
+              className="roomChoice"
+              aria-pressed={!admin && current?.id === r.id}
               onClick={() => {
                 if (admin) navigate("Communities");
                 choose(r.id);
               }}
             >
-              {r.voice ? <Volume2 /> : <Hash />}
-              {r.server && r.server + " / "}
-              {r.name}
+              {r.voice ? <Volume2 /> : r.server ? <Hash /> : <MessageCircle />}
+              <span>
+                {r.server && r.server + " / "}
+                {r.name}
+                {!admin && lastPost.has(r.id) && (
+                  <small>
+                    {lastPost.get(r.id)?.body?.slice(0, 90) || "Attachment"}
+                  </small>
+                )}
+              </span>
             </button>
             {admin && (
               <button
@@ -793,6 +893,11 @@ export default function App() {
                 el.scrollHeight - el.scrollTop - el.clientHeight < 70;
             }}
           >
+            {!lastPost.has(current.id) && (
+              <p className="emptyThread">
+                Start the conversation in {current.name}.
+              </p>
+            )}
             {s.posts
               .filter((p) => p.room === current.id)
               .map((p, index, posts) => {
@@ -1014,7 +1119,6 @@ export default function App() {
       aria-label="Toggle theme"
       onClick={() => {
         theme(!dark);
-        localStorage.theme = dark ? "light" : "dark";
       }}
     >
       {dark ? <Moon /> : <Sun />}
@@ -1055,7 +1159,11 @@ export default function App() {
   }
   const d = edit.data || {};
   return (
-    <div className={(dark ? "dark " : "") + (fold ? "fold " : "") + "shell"}>
+    <div
+      style={colors(tone, dark)}
+      data-page={page}
+      className={(dark ? "dark " : "") + (fold ? "fold " : "") + "shell"}
+    >
       {notice}
 
       {updates.popup &&
@@ -1118,7 +1226,7 @@ export default function App() {
             <PanelLeft />
           </button>
           <i />
-          <span className="pageLabel">{page}</span>
+          <span className="pageLabel">{home ? "Dashboard" : page}</span>
           <button
             aria-label="Search"
             className="search"
@@ -1126,6 +1234,13 @@ export default function App() {
           >
             <Search /> <span>Search anything...</span>
             <kbd>⌘ K</kbd>
+          </button>
+          <button
+            className="paint"
+            aria-label="Appearance"
+            onClick={() => open("Appearance")}
+          >
+            <Paint />
           </button>
           {themeButton}
           <button
@@ -1150,7 +1265,7 @@ export default function App() {
                 className="hero"
                 style={{
                   backgroundImage:
-                    "linear-gradient(90deg,#0b192991,transparent 85%),linear-gradient(0deg,#07162944,transparent 70%),url(/" +
+                    "linear-gradient(100deg,#03101dd4,transparent 86%),linear-gradient(0deg,#03111c77,transparent 70%),url(/" +
                     photos[pic][0] +
                     (mobile ? "-sm.webp)" : ".webp)"),
                 }}
@@ -1167,14 +1282,38 @@ export default function App() {
                       : now.getHours() < 18
                         ? "Afternoon"
                         : "Evening"}
-                    , {me.name.split(" ")[0]}
+                    , <em>{me.name.split(" ")[0]}</em>
                   </h1>
+                  <div className="quickCreate">
+                    <button onClick={() => change("Tasks")}>
+                      <ListPlus />
+                      New task
+                    </button>
+                    <button onClick={() => change("Notes")}>
+                      <PenLine />
+                      New note
+                    </button>
+                    <button onClick={() => change("Calendar")}>
+                      <CalendarPlus />
+                      Event
+                    </button>
+                  </div>
                 </div>
                 <div className="location">
                   <MapPin />
                   {photos[pic][1]}
                 </div>
                 <div className="arrows">
+                  <div className="sceneSteps">
+                    {photos.map(([id, location], index) => (
+                      <button
+                        key={id}
+                        aria-label={"Show " + location}
+                        aria-pressed={pic === index}
+                        onClick={() => slide(index)}
+                      />
+                    ))}
+                  </div>
                   {[ChevronLeft, ChevronRight].map((I, i) => (
                     <button
                       key={i}
@@ -1190,10 +1329,49 @@ export default function App() {
                 {taskCard}
                 {schedule}
               </div>
+              {items("Notes").length > 0 && (
+                <section className="recent">
+                  <div className="heading">
+                    <FileText />
+                    <h2>Recent notes</h2>
+                    <button className="link" onClick={() => navigate("Notes")}>
+                      View all <ChevronRight />
+                    </button>
+                  </div>
+                  <div>
+                    {items("Notes")
+                      .slice()
+                      .sort((a, b) =>
+                        String(b.created || "").localeCompare(a.created || ""),
+                      )
+                      .slice(0, 3)
+                      .map((n) => (
+                        <button key={n.id} onClick={() => change("Notes", n)}>
+                          <span>
+                            <FileText />
+                          </span>
+                          <div>
+                            <strong>{n.data.title}</strong>
+                            <small>{n.data.folder || "Personal"}</small>
+                          </div>
+                          <ArrowUpRight />
+                        </button>
+                      ))}
+                  </div>
+                </section>
+              )}
               {newsroom}
             </>
           ) : (
-            <h1>{page === "Admin" ? "Admin dashboard" : page}</h1>
+            <div className="pageTitle">
+              <span>
+                {(() => {
+                  const Icon = nav[page as keyof typeof nav];
+                  return Icon ? <Icon /> : null;
+                })()}
+              </span>
+              <h1>{page === "Admin" ? "Admin dashboard" : page}</h1>
+            </div>
           )}
           {page === "Updates Center" && <Updates items={updates.items} />}
           {page === "Tasks" && taskCard}
@@ -1225,19 +1403,32 @@ export default function App() {
                   </B>
                 ))}
               </div>
-              {items("Notes")
-                .filter((i) => folder === "All" || i.data.folder === folder)
-                .map((i) => (
-                  <button
-                    key={i.id}
-                    className="row"
-                    onClick={() => change("Notes", i)}
-                  >
-                    <FileText />
-                    {i.data.title}
-                    <small>{i.data.folder}</small>
-                  </button>
-                ))}
+              <div className="noteGrid">
+                {items("Notes")
+                  .filter((i) => folder === "All" || i.data.folder === folder)
+                  .map((i) => (
+                    <button
+                      key={i.id}
+                      className="row noteEntry"
+                      onClick={() => change("Notes", i)}
+                    >
+                      <span>
+                        <FileText />
+                        {i.data.folder || "Personal"}
+                      </span>
+                      <strong>{i.data.title}</strong>
+                      <small>
+                        {DOMPurify.sanitize(String(i.data.body || ""), {
+                          RETURN_DOM: true,
+                        })?.textContent?.slice(0, 180) || "Empty page"}
+                      </small>
+                    </button>
+                  ))}
+                <button className="createNote" onClick={() => change("Notes")}>
+                  <Plus />
+                  New page
+                </button>
+              </div>
             </section>
           )}
           {["Communities", "Messages"].includes(page) && chat}
@@ -1265,6 +1456,10 @@ export default function App() {
           )}
           {page === "Settings" && (
             <>
+              <section className="card stack">
+                <h2>Appearance</h2>
+                {appearance}
+              </section>
               {db && <Reminders db={db} />}
               <Profile
                 key={uid}
@@ -1369,7 +1564,9 @@ export default function App() {
                 <X />
               </button>
             </div>
-            {modal === "Search" ? (
+            {modal === "Appearance" ? (
+              appearance
+            ) : modal === "Search" ? (
               <>
                 <input
                   autoFocus

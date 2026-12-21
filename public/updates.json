@@ -1,4 +1,5 @@
 [
+  {"id":9,"date":"2026-12-21","kind":"New","title":"A new look for CLUB 19","body":"Use the palette in the top bar to try six color themes in light or dark mode. Create tasks, notes and events directly from the new dashboard."},
   {"id":8,"date":"2026-12-21","kind":"Improved","title":"Photos in chat and a fresh green theme","body":"Preview a photo before sending, then tap it in the conversation to view or download it. The new black and green theme also extends to the mobile chat background."},
   {"id":7,"date":"2026-12-21","kind":"Improved","title":"Task reminders every 20 minutes","body":"Devices with reminders enabled now get one notification every 20 minutes while tasks are due today or overdue, including overnight. Turn reminders on or off in Settings."},
   {"id":6,"date":"2026-12-21","kind":"Improved","title":"Two-sided conversations","body":"Your messages appear on the right and replies on the left. Grouped bubbles, short timestamps and date dividers make chats easier to scan."},
